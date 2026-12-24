@@ -18,7 +18,18 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-
+signingConfigs {
+        create("riksa") {
+            storeFile = file("riksa.jks")
+            storePassword = "riksa123"
+            keyAlias = "riksa"
+            keyPassword = "riksa123"
+        }
+    }
+    buildTypes {
+        debug { signingConfig = signingConfigs.getByName("riksa") }
+        release { signingConfig = signingConfigs.getByName("riksa") }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
