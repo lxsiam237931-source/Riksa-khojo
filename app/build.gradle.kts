@@ -6,13 +6,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.riksakhojo"
-    compileSdk = 35
+    namespace = "com.riksakhojo.app"
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "Com.riksakhojo.appname"
+        applicationId = "com.riksakhojo.app"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
@@ -41,7 +41,6 @@ android {
 }
 
 dependencies {
-
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
@@ -58,8 +57,12 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 
+    // Firebase
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("com.google.android.gms:play-services-auth:21.2.0")
+
+    // Maps (OpenStreetMap)
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 }
