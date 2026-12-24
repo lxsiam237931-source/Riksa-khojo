@@ -9,10 +9,18 @@
       "client_info": {
         "mobilesdk_app_id": "1:313392524423:android:176c977fb450747300dc22",
         "android_client_info": {
-          "package_name": "com.riksakhojo.app"
+          "package_name": "Com.riksakhojo.appname"
         }
       },
       "oauth_client": [
+        {
+          "client_id": "313392524423-ce9nepourgrc606njfmrnoo1pegkhq7f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "Com.riksakhojo.appname",
+            "certificate_hash": "d540c86126ed596e7fccba48d15d28083cab1a04"
+          }
+        },
         {
           "client_id": "313392524423-ompkov2b8vl0gi3e27djht91hgn8fjlk.apps.googleusercontent.com",
           "client_type": 3
