@@ -1,0 +1,17 @@
+name: Make Key
+on: workflow_dispatch
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          keytool -genkeypair -v -keystore riksa.jks -alias riksa -keyalg RSA -keysize 2048 -validity 10000 -storepass riksa123 -keypass riksa123 -dname "CN=Riksa Khojo, O=Riksa, C=BD"
+          keytool -list -v -keystore riksa.jks -alias riksa -storepass riksa123 | grep SHA1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: riksa-key
+          path: riksa.jks
