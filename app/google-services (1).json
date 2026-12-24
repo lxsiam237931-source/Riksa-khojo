@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "313392524423",
+    "project_id": "riksa-khojo-48ac8",
+    "storage_bucket": "riksa-khojo-48ac8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:313392524423:android:176c977fb450747300dc22",
+        "android_client_info": {
+          "package_name": "Com.riksakhojo.appname"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "313392524423-ompkov2b8vl0gi3e27djht91hgn8fjlk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATRCtlj6oN97cNsApgUVUBbQNn_UkebAw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "313392524423-ompkov2b8vl0gi3e27djht91hgn8fjlk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
