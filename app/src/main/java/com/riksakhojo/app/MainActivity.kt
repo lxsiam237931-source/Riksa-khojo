@@ -1,5 +1,6 @@
 package com.riksakhojo.app
 
+import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -37,23 +38,37 @@ import com.google.firebase.auth.GoogleAuthProvider
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences("riksa_khojo", Context.MODE_PRIVATE)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(background = Color.White, surface = Color.White, onBackground = Color.Black, onSurface = Color.Black)) {
                 var user by remember { mutableStateOf(FirebaseAuth.getInstance().currentUser) }
-                var role by remember { mutableStateOf("") }
-                var profileDone by remember { mutableStateOf(false) }
+                var role by remember { mutableStateOf(prefs.getString("role", "") ?: "") }
+                var profileDone by remember { mutableStateOf(prefs.getBoolean("profileDone", false)) }
                 if (user == null) {
                     LoginScreen { user = FirebaseAuth.getInstance().currentUser }
                 } else if (role.isBlank()) {
-                    RoleSelectScreen { role = it }
+                    RoleSelectScreen {
+                        role = it
+                        prefs.edit().putString("role", it).apply()
+                    }
                 } else if (!profileDone) {
                     ProfileSetupScreen(role = role) { nam, number, bivag, jela, thana, selectedRole ->
+                        prefs.edit()
+                            .putString("nam", nam)
+                            .putString("number", number)
+                            .putString("bivag", bivag)
+                            .putString("jela", jela)
+                            .putString("thana", thana)
+                            .putString("role", selectedRole)
+                            .putBoolean("profileDone", true)
+                            .apply()
                         profileDone = true
                     }
                 } else {
                     JatriHomeScreen(
                         onLogout = {
                             FirebaseAuth.getInstance().signOut()
+                            prefs.edit().clear().apply()
                             user = null
                             role = ""
                             profileDone = false
@@ -124,18 +139,6 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
         }
         Spacer(Modifier.height(18.dp))
         Text("Login করলেই account তৈরি হয়ে যাবে", color = Color.Gray, fontSize = 14.sp)
-    }
-}
-
-@Composable
-fun HomeScreen(name: String, email: String, onLogout: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("স্বাগতম!", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B7A3E))
-        Spacer(Modifier.height(10.dp))
-        Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(email, fontSize = 16.sp)
-        Spacer(Modifier.height(40.dp))
-        Button(onClick = onLogout) { Text("Logout") }
     }
 }
 
@@ -276,7 +279,26 @@ fun AsolMap() {
                 settings.loadWithOverviewMode = true
                 settings.useWideViewPort = true
                 webViewClient = android.webkit.WebViewClient()
-                loadUrl("https://www.openstreetmap.org/export/embed.html?bbox=88.8918,24.7636,88.9718,24.8236&layer=mapnik&marker=24.7936,88.9318")
+                val html = """
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+                    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+                    <style>html,body,#map{height:100%;margin:0;padding:0;}</style>
+                    </head>
+                    <body>
+                    <div id="map"></div>
+                    <script>
+                    var map = L.map('map').setView([24.7936, 88.9318], 14);
+                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19}).addTo(map);
+                    L.marker([24.7936, 88.9318]).addTo(map);
+                    </script>
+                    </body>
+                    </html>
+                """.trimIndent()
+                loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "UTF-8", null)
             }
         },
         modifier = Modifier.fillMaxSize()
