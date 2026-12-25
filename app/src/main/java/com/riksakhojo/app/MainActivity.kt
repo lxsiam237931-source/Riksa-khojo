@@ -9,7 +9,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -67,6 +71,16 @@ prefs.edit().putString("nam", n).putString("number", num).putString("bivag", b).
 else if (role == "chalok") ChalokHomeScreen { logout() }
 else JatriHomeScreen { logout() }
 }}}}
+fun vibrate2Second(context: Context) {
+try {
+if (android.os.Build.VERSION.SDK_INT >= 31) {
+val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
+vm.defaultVibrator.vibrate(android.os.VibrationEffect.createOneShot(2000, android.os.VibrationEffect.DEFAULT_AMPLITUDE)) }
+else {
+@Suppress("DEPRECATION") val v = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+if (android.os.Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(2000, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+else @Suppress("DEPRECATION") v.vibrate(2000) }
+} catch (e: Exception) { } }
 fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
 val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
 var best = Float.MAX_VALUE; var paisi = false
@@ -195,9 +209,9 @@ if (amiChalok) Box(Modifier.size(22.dp).background(Color.Blue, CircleShape).bord
 Text(if (amiChalok) "যাত্রী" else "চালক আসছে", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Sobuj) } } }
 @Composable fun GolButton(icon: ImageVector, label: String, rong: Color, iconRong: Color, onClick: () -> Unit) {
 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-Box(Modifier.size(74.dp).shadow(8.dp, CircleShape).background(Brush.linearGradient(listOf(rong, rong.copy(alpha = 0.75f))), CircleShape).border(2.dp, Sonali, CircleShape).clickable { onClick() }, contentAlignment = Alignment.Center) {
-Icon(icon, label, tint = iconRong, modifier = Modifier.size(34.dp)) }
-Spacer(Modifier.height(7.dp)); Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold) } }
+Box(Modifier.size(62.dp).shadow(7.dp, CircleShape).background(Brush.linearGradient(listOf(rong, rong.copy(alpha = 0.75f))), CircleShape).border(2.dp, Sonali, CircleShape).clickable { onClick() }, contentAlignment = Alignment.Center) {
+Icon(icon, label, tint = iconRong, modifier = Modifier.size(29.dp)) }
+Spacer(Modifier.height(6.dp)); Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold) } }
 @Composable fun CallMsgSos(number: String, onMsg: () -> Unit) {
 val context = LocalContext.current
 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -294,39 +308,39 @@ MapBox(amiChalok, 900)
 Column(Modifier.align(Alignment.TopCenter).padding(14.dp)) { BannerAd() } }
 Column(Modifier.fillMaxWidth().shadow(12.dp, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Cream, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))) {
 Box(Modifier.fillMaxWidth().height(3.dp).background(Sonali))
-Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
 Row(verticalAlignment = Alignment.CenterVertically) {
 Image(painterResource(if (amiChalok) R.drawable.jatri else R.drawable.chalok), "pic", contentScale = ContentScale.Crop,
-modifier = Modifier.size(64.dp).clip(CircleShape).border(3.dp, Sonali, CircleShape))
+modifier = Modifier.size(58.dp).clip(CircleShape).border(3.dp, Sonali, CircleShape))
 Spacer(Modifier.width(12.dp))
 Column(Modifier.weight(1f)) {
-Text(if (amiChalok) "মোঃ সাকিব হাসান" else "মোঃ রহিম উদ্দিন", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+Text(if (amiChalok) "মোঃ সাকিব হাসান" else "মোঃ রহিম উদ্দিন", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
 Row(verticalAlignment = Alignment.CenterVertically) {
-Icon(Icons.Filled.Phone, "phone", tint = Color.Gray, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-Text(if (amiChalok) "01812-345678" else "01712-345678", fontSize = 15.sp, color = Color.Gray)
-if (!amiChalok) { Spacer(Modifier.width(10.dp)); Icon(Icons.Filled.Star, "star", tint = Sonali, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("4.8", fontSize = 15.sp, color = Color.Gray) } }
+Icon(Icons.Filled.Phone, "phone", tint = Color.Gray, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(4.dp))
+Text(if (amiChalok) "01812-345678" else "01712-345678", fontSize = 14.sp, color = Color.Gray)
+if (!amiChalok) { Spacer(Modifier.width(10.dp)); Icon(Icons.Filled.Star, "star", tint = Sonali, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(4.dp)); Text("4.8", fontSize = 14.sp, color = Color.Gray) } }
 Row(verticalAlignment = Alignment.CenterVertically) {
-Icon(Icons.Filled.LocationOn, "pickup", tint = Sobuj, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-Text("সান্তাহার মোড়", fontSize = 14.sp, color = Color.Gray); Spacer(Modifier.width(10.dp))
-Icon(Icons.Filled.Flag, "dest", tint = Color.Red, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-Text("নওগাঁ বাস স্ট্যান্ড", fontSize = 14.sp, color = Color.Gray) } }
+Icon(Icons.Filled.LocationOn, "pickup", tint = Sobuj, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(4.dp))
+Text("সান্তাহার মোড়", fontSize = 13.sp, color = Color.Gray); Spacer(Modifier.width(10.dp))
+Icon(Icons.Filled.Flag, "dest", tint = Color.Red, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(4.dp))
+Text("নওগাঁ বাস স্ট্যান্ড", fontSize = 13.sp, color = Color.Gray) } }
 if (!amiChalok) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-Text("কোড", fontSize = 13.sp, color = Color.Gray)
-Text("৪ ৭ ২ ৯", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold) } }
-Spacer(Modifier.height(16.dp))
+Text("কোড", fontSize = 12.sp, color = Color.Gray)
+Text("৪ ৭ ২ ৯", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold) } }
+Spacer(Modifier.height(14.dp))
 CallMsgSos(if (amiChalok) "01812345678" else "01712345678", onMsg)
-Spacer(Modifier.height(18.dp))
+Spacer(Modifier.height(14.dp))
 if (secondButton.isBlank())
-Button(onButton, Modifier.fillMaxWidth().height(66.dp).shadow(6.dp, RoundedCornerShape(18.dp)).border(2.dp, Sonali, RoundedCornerShape(18.dp)),
-shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = GaroSobuj)) {
-Text(buttonText, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold) }
-else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-Button(onButton, Modifier.weight(1f).height(64.dp).shadow(6.dp, RoundedCornerShape(18.dp)).border(2.dp, Sonali, RoundedCornerShape(18.dp)),
-shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = GaroSobuj)) {
-Text(buttonText, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) }
-Button(onSecond, Modifier.weight(1f).height(64.dp).shadow(6.dp, RoundedCornerShape(18.dp)),
-shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
-Text(secondButton, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) } } } } } }
+Button(onButton, Modifier.fillMaxWidth().height(56.dp).shadow(6.dp, RoundedCornerShape(16.dp)).border(2.dp, Sonali, RoundedCornerShape(16.dp)),
+shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = GaroSobuj)) {
+Text(buttonText, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) }
+else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+Button(onButton, Modifier.weight(1f).height(56.dp).shadow(6.dp, RoundedCornerShape(16.dp)).border(2.dp, Sonali, RoundedCornerShape(16.dp)),
+shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = GaroSobuj)) {
+Text(buttonText, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) }
+Button(onSecond, Modifier.weight(1f).height(56.dp).shadow(6.dp, RoundedCornerShape(16.dp)),
+shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
+Text(secondButton, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) } } } } } }
 @Composable fun ChalokPaisiScreen(onPeyeGesi: () -> Unit, onPainai: () -> Unit, onMsg: () -> Unit) {
 var confirm by remember { mutableStateOf(false) }
 if (confirm) AlertDialog(onDismissRequest = { confirm = false },
@@ -409,7 +423,7 @@ Icon(Icons.Filled.Person, "profile", tint = Sobuj, modifier = Modifier.size(30.d
 Text("Profile", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Sobuj) }
 Spacer(Modifier.height(30.dp))
 Button(onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) { Text("Logout", color = Color.White) } } } }
-BottomBar(false, page) { page = it } } }
+if (page != "paisi") BottomBar(false, page) { page = it } } }
 @Composable fun BookingPopup(onAccept: () -> Unit, onReject: () -> Unit) {
 var second by remember { mutableStateOf(20) }
 LaunchedEffect(Unit) { while (second > 0) { delay(1000); second-- }; onReject() }
@@ -439,20 +453,43 @@ Box(Modifier.size(44.dp).border(3.dp, HalkaSobuj, CircleShape), contentAlignment
 Text(second.toString(), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Sobuj) } }
 Spacer(Modifier.height(20.dp))
 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-Button(onAccept, Modifier.weight(1.3f).height(64.dp).shadow(6.dp, RoundedCornerShape(16.dp)).border(2.dp, Sonali, RoundedCornerShape(16.dp)),
-shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = GaroSobuj)) {
-Icon(Icons.Filled.Check, "accept", tint = Sonali, modifier = Modifier.size(25.dp)); Spacer(Modifier.width(5.dp))
-Text("গ্রহণ করুন", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold) }
-Button(onReject, Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(16.dp),
-colors = ButtonDefaults.buttonColors(containerColor = Color.White), border = BorderStroke(2.dp, Color.Red)) {
-Icon(Icons.Filled.Close, "reject", tint = Color.Red, modifier = Modifier.size(25.dp)); Spacer(Modifier.width(5.dp))
-Text("বাতিল", color = Color.Red, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold) } } } } } }
+Button(onAccept, Modifier.weight(1f).height(60.dp).shadow(6.dp, RoundedCornerShape(16.dp)).border(2.dp, Sonali, RoundedCornerShape(16.dp)),
+shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = GaroSobuj), contentPadding = PaddingValues(horizontal = 6.dp)) {
+Icon(Icons.Filled.Check, "accept", tint = Sonali, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(4.dp))
+Text("গ্রহণ করুন", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) }
+Button(onReject, Modifier.weight(1f).height(60.dp), shape = RoundedCornerShape(16.dp),
+colors = ButtonDefaults.buttonColors(containerColor = Color.White), border = BorderStroke(2.dp, Color.Red), contentPadding = PaddingValues(horizontal = 6.dp)) {
+Icon(Icons.Filled.Close, "reject", tint = Color.Red, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(4.dp))
+Text("বাতিল", color = Color.Red, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) } } } } } }
 @Composable fun StatCard(icon: ImageVector, label: String, value: String, modifier: Modifier) {
 Column(modifier.shadow(6.dp, RoundedCornerShape(20.dp)).background(Color.White, RoundedCornerShape(20.dp)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
 Box(Modifier.size(54.dp).background(Color(0xFFE3F4E8), CircleShape), contentAlignment = Alignment.Center) {
 Icon(icon, label, tint = Sobuj, modifier = Modifier.size(30.dp)) }
 Spacer(Modifier.height(10.dp)); Text(label, color = Color.Gray, fontSize = 15.sp)
 Text(value, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Sobuj) } }
+@Composable fun PowerButton3D(online: Boolean, onToggle: () -> Unit) {
+val context = LocalContext.current
+val interaction = remember { MutableInteractionSource() }
+val pressed by interaction.collectIsPressedAsState()
+val scale by animateFloatAsState(if (pressed) 0.90f else 1f, label = "scale")
+val uthano by animateFloatAsState(if (pressed) 2f else 14f, label = "shadow")
+Column(horizontalAlignment = Alignment.CenterHorizontally) {
+Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+Box(Modifier.size(104.dp).background(Color.Black.copy(alpha = 0.35f), CircleShape))
+Box(Modifier.offset(y = if (pressed) 4.dp else (-4).dp).scale(scale).size(96.dp)
+.shadow(uthano.dp, CircleShape)
+.background(Brush.radialGradient(
+if (online) listOf(Color(0xFF69F0AE), HalkaSobuj, GaroSobuj)
+else listOf(Color(0xFFFF8A80), Color(0xFFE53935), Color(0xFF7A0B0B)),
+center = Offset(120f, 90f), radius = 260f), CircleShape)
+.border(4.dp, Brush.linearGradient(listOf(Color(0xFFFFE082), Sonali, Color(0xFF8D6E00))), CircleShape)
+.clickable(interactionSource = interaction, indication = null) {
+if (!online) vibrate2Second(context)
+onToggle() }, contentAlignment = Alignment.Center) {
+Box(Modifier.align(Alignment.TopCenter).padding(top = 10.dp).width(52.dp).height(24.dp)
+.background(Color.White.copy(alpha = if (pressed) 0.10f else 0.28f), RoundedCornerShape(20.dp)))
+Icon(Icons.Filled.PowerSettingsNew, "power", tint = Color.White, modifier = Modifier.size(50.dp)) } }
+Spacer(Modifier.height(8.dp)); Text(if (online) "Online" else "Offline", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold) } }
 @Composable fun ChalokHomeContent(online: Boolean, onToggle: () -> Unit, tripCount: Int, onlineSecond: Int) {
 Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
 BannerAd(); Spacer(Modifier.height(20.dp))
@@ -463,10 +500,7 @@ Column(Modifier.weight(1f)) {
 Text(if (online) "আপনি এখন\nOnline আছেন" else "আপনি এখন\nOffline আছেন", fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, lineHeight = 34.sp)
 Spacer(Modifier.height(8.dp)); Text(if (online) "Booking আসলে এখানে দেখাবে" else "Online হইলে booking পাবেন", color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp)
 Spacer(Modifier.height(14.dp)); Box(Modifier.width(80.dp).height(3.dp).background(Sonali, RoundedCornerShape(2.dp))) }
-Column(horizontalAlignment = Alignment.CenterHorizontally) {
-Box(Modifier.size(96.dp).shadow(10.dp, CircleShape).background(Color.White.copy(alpha = 0.16f), CircleShape).border(3.dp, if (online) Color(0xFF69F0AE) else Color.White.copy(alpha = 0.7f), CircleShape).clickable { onToggle() }, contentAlignment = Alignment.Center) {
-Icon(Icons.Filled.PowerSettingsNew, "power", tint = Color.White, modifier = Modifier.size(50.dp)) }
-Spacer(Modifier.height(8.dp)); Text(if (online) "Online" else "Offline", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold) } }
+PowerButton3D(online, onToggle) }
 Spacer(Modifier.height(20.dp))
 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
 StatCard(Icons.Filled.ElectricRickshaw, "আজকের Trip", tripCount.toString(), Modifier.weight(1f))
@@ -498,5 +532,5 @@ Text("Profile", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Sob
 Spacer(Modifier.height(30.dp))
 Button(onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) { Text("Logout", color = Color.White) } }
 else -> ChalokHomeContent(online, { online = !online }, tripCount, onlineSecond) } }
-BottomBar(true, page) { page = it } }
+if (page != "map") BottomBar(true, page) { page = it } }
 if (page == "booking") BookingPopup({ page = "map" }, { page = "home" }) } }
