@@ -74,6 +74,6 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("com.google.android.gms:play-services-auth:21.2.0")
 
-    // Maps (OpenStreetMap)
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // MapLibre
+    implementation("org.maplibre.gl:android-sdk:11.8.0")
 }
