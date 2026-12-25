@@ -78,6 +78,8 @@ if (parts.isNotEmpty()) nam = parts.take(2).joinToString(", ") } }
 } catch (e: Exception) { }
 if (nam.isBlank()) nam = "আমার Location"
 android.os.Handler(android.os.Looper.getMainLooper()).post { onResult(nam) } }.start() }
+@Composable fun Logo(size: Int) {
+Image(painterResource(R.drawable.mishuk), "logo", contentScale = ContentScale.Crop, modifier = Modifier.size(size.dp).clip(CircleShape)) }
 @Composable fun RoleSelectScreen(onSelect: (String) -> Unit) {
 Column(Modifier.fillMaxSize().background(Color.White).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
 Text("Riksa Khojo", color = Sobuj, fontSize = 38.sp, fontWeight = FontWeight.Bold)
@@ -98,6 +100,7 @@ loading = false
 if (task.isSuccessful) onLoginSuccess() else Toast.makeText(context, "Login hoilo na: ${task.exception?.message}", Toast.LENGTH_LONG).show() }
 } catch (e: Exception) { loading = false; Toast.makeText(context, "Login hoilo na: ${e.message}", Toast.LENGTH_LONG).show() } }
 Column(Modifier.fillMaxSize().background(Color.White).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+Logo(110); Spacer(Modifier.height(16.dp))
 Text("Riksa Khojo", color = Sobuj, fontSize = 38.sp, fontWeight = FontWeight.Bold)
 Spacer(Modifier.height(10.dp)); Text("আপনার এলাকার রিক্সা, এক ক্লিকেই", color = Color.Gray, fontSize = 17.sp); Spacer(Modifier.height(60.dp))
 Button(onClick = { loading = true
@@ -113,7 +116,7 @@ var bivag by remember { mutableStateOf("") }; var jela by remember { mutableStat
 var thana by remember { mutableStateOf("") }; var vul by remember { mutableStateOf("") }
 val bivagList = listOf("Dhaka", "Chattogram", "Rajshahi", "Khulna", "Barishal", "Sylhet", "Rangpur", "Mymensingh")
 Column(Modifier.fillMaxSize().background(Color.White).padding(20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-Image(painterResource(R.drawable.mishuk), "logo", Modifier.size(90.dp))
+Logo(90)
 Spacer(Modifier.height(12.dp)); Text("Riksa Khojo", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Sobuj)
 Spacer(Modifier.height(8.dp)); Text("আপনার তথ্য দিন", fontSize = 18.sp); Spacer(Modifier.height(24.dp))
 OutlinedTextField(nam, { nam = it }, label = { Text("আপনার নাম") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -137,10 +140,11 @@ modifier = Modifier.fillMaxWidth().height(56.dp), colors = ButtonDefaults.button
 @Composable fun BannerAd() {
 Box(Modifier.fillMaxWidth().height(64.dp).background(Color(0xFFF5F7F8), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
 Text("Banner Ad", color = Color.Gray, fontSize = 18.sp) } }
-@Composable fun KhujchiScreen(pickup: String, destination: String, onCancel: () -> Unit) {
+@Composable fun KhujchiScreen(pickup: String, destination: String, onCancel: () -> Unit, onNotFound: () -> Unit, onDemoAccept: () -> Unit) {
 var second by remember { mutableStateOf(20) }; var dhap by remember { mutableStateOf(0) }
 val kmList = listOf("০.৫", "১", "১.৫")
-LaunchedEffect(Unit) { while (true) { delay(1000); if (second > 0) second-- else { second = 20; if (dhap < 2) dhap++ } } }
+LaunchedEffect(Unit) { while (true) { delay(1000)
+if (second > 0) second-- else if (dhap < 2) { dhap++; second = 20 } else { onNotFound(); break } } }
 Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
 BannerAd(); Spacer(Modifier.height(34.dp))
 Box(Modifier.size(300.dp), contentAlignment = Alignment.Center) {
@@ -149,7 +153,7 @@ drawCircle(Color(0xFFDFF3E4), size.minDimension / 2)
 drawCircle(Color(0xFFBFE8CC), size.minDimension / 2.6f)
 drawArc(Color(0xFF0B9A4A), -90f, 360f * second / 20f, false, Offset(14f, 14f), Size(size.width - 28f, size.height - 28f), style = Stroke(22f, cap = StrokeCap.Round)) }
 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-Image(painterResource(R.drawable.mishuk), "riksa", Modifier.size(150.dp))
+Box(Modifier.clickable { onDemoAccept() }) { Logo(150) }
 Text("0:" + second.toString().padStart(2, '0'), fontSize = 44.sp, fontWeight = FontWeight.Bold) } }
 Spacer(Modifier.height(26.dp)); Text("কাছের চালক খুঁজছি...", fontSize = 26.sp, fontWeight = FontWeight.Bold)
 Spacer(Modifier.height(8.dp)); Text(kmList[dhap] + " কিমির মধ্যে খুঁজছি", fontSize = 17.sp, color = Color.Gray)
@@ -163,6 +167,80 @@ Spacer(Modifier.height(26.dp))
 Box(Modifier.fillMaxWidth().height(62.dp).border(2.dp, Color.Red, RoundedCornerShape(18.dp)).clickable { onCancel() }, contentAlignment = Alignment.Center) {
 Text("বাতিল করুন", color = Color.Red, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
 Spacer(Modifier.height(16.dp)) } }
+@Composable fun ChalokPaisiScreen(onPeyeGesi: () -> Unit, onPainai: () -> Unit) {
+val context = LocalContext.current
+var confirm by remember { mutableStateOf(false) }
+if (confirm) AlertDialog(onDismissRequest = { confirm = false },
+title = { Text("Booking cancel hobe?") },
+text = { Text("রিক্সা না পেয়ে থাকলে booking cancel হয়ে home এ যাবেন") },
+confirmButton = { TextButton(onClick = { confirm = false; onPainai() }) { Text("হ্যাঁ, cancel", color = Color.Red) } },
+dismissButton = { TextButton(onClick = { confirm = false }) { Text("না") } })
+Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+BannerAd(); Spacer(Modifier.height(16.dp))
+Box(Modifier.fillMaxWidth().height(260.dp).background(Color(0xFFE8F5E9), RoundedCornerShape(18.dp))) {
+Canvas(Modifier.fillMaxSize()) {
+drawLine(Color.White, Offset(0f, size.height * 0.35f), Offset(size.width, size.height * 0.55f), 36f)
+drawLine(Color.White, Offset(size.width * 0.3f, 0f), Offset(size.width * 0.55f, size.height), 36f)
+drawLine(Color(0xFF0B9A4A), Offset(size.width * 0.25f, size.height * 0.72f), Offset(size.width * 0.72f, size.height * 0.3f), 8f) }
+Column(Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+Box(Modifier.size(22.dp).background(Color.Blue, CircleShape).border(3.dp, Color.White, CircleShape))
+Text("আপনি", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+Column(Modifier.align(Alignment.TopEnd).padding(end = 44.dp, top = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+Logo(54); Text("চালক আসছে", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Sobuj) } }
+Spacer(Modifier.height(16.dp))
+Row(verticalAlignment = Alignment.CenterVertically) {
+Box(Modifier.size(42.dp).background(Color(0xFF0B9A4A), CircleShape), contentAlignment = Alignment.Center) {
+Text("✓", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold) }
+Spacer(Modifier.width(10.dp)); Text("চালক পাওয়া গেছে!", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Sobuj) }
+Spacer(Modifier.height(14.dp))
+Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(18.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+Image(painterResource(R.drawable.chalok), "chalok", contentScale = ContentScale.Crop, modifier = Modifier.size(66.dp).clip(CircleShape).border(3.dp, Sobuj, CircleShape))
+Spacer(Modifier.width(12.dp))
+Column(Modifier.weight(1f)) { Text("মোঃ রহিম উদ্দিন", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+Text("📱 01712-345678  ⭐ 4.8", fontSize = 15.sp, color = Color.Gray) }
+Column(horizontalAlignment = Alignment.CenterHorizontally) {
+Text("কোড", fontSize = 13.sp, color = Color.Gray)
+Text("৪ ৭ ২ ৯", fontSize = 26.sp, fontWeight = FontWeight.Bold) } }
+Spacer(Modifier.height(14.dp))
+Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+Row(Modifier.weight(1f).height(62.dp).background(Color.White, RoundedCornerShape(16.dp)).border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(16.dp)).clickable {
+context.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:01712345678"))) },
+verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+Text("📞 কল করুন", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Sobuj) }
+Row(Modifier.weight(1f).height(62.dp).background(Color.White, RoundedCornerShape(16.dp)).border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(16.dp)).clickable {
+context.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:999"))) },
+verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+Text("🛡️ SOS", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Red) } }
+Spacer(Modifier.height(16.dp))
+Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+Button(onPeyeGesi, Modifier.weight(1f).height(66.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B9A4A))) {
+Text("রিক্সা পাইছি", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+Button({ confirm = true }, Modifier.weight(1f).height(66.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
+Text("রিক্সা পাইনাই", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) } }
+Spacer(Modifier.height(16.dp)) } }
+@Composable fun ChalokPaiNaiScreen(onAbar: () -> Unit, onHome: () -> Unit) {
+Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+BannerAd(); Spacer(Modifier.height(30.dp))
+Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
+Box(Modifier.size(280.dp).background(Color(0xFFF1F9F3), CircleShape))
+Box(Modifier.size(230.dp).border(2.dp, Color(0xFFDFF3E4), CircleShape))
+Box(Modifier.size(190.dp).border(8.dp, Color(0xFF7ED492), CircleShape), contentAlignment = Alignment.Center) { Logo(174) } }
+Spacer(Modifier.height(26.dp))
+Text("কাছে কোনো চালক\nপাওয়া যায়নি", fontSize = 29.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+Spacer(Modifier.height(14.dp)); Text("১.৫ কিমির মধ্যে এখন কোনো চালক\nonline নেই", color = Color.Gray, fontSize = 17.sp, textAlign = TextAlign.Center)
+Spacer(Modifier.height(32.dp))
+Button(onAbar, Modifier.fillMaxWidth().height(66.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B9A4A))) {
+Text("↻  আবার খুঁজুন", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+Spacer(Modifier.height(16.dp))
+Box(Modifier.fillMaxWidth().height(62.dp).background(Color.White, RoundedCornerShape(18.dp)).border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(18.dp)).clickable { onHome() }, contentAlignment = Alignment.Center) {
+Text("🏠  Home এ ফিরুন", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+Spacer(Modifier.height(16.dp)) } }
+@Composable fun AdScreen(secondTotal: Int, onSesh: () -> Unit) {
+var second by remember { mutableStateOf(secondTotal) }
+LaunchedEffect(Unit) { while (second > 0) { delay(1000); second-- }; onSesh() }
+Column(Modifier.fillMaxSize().background(Color.Black).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+Text("Ad", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+Spacer(Modifier.height(16.dp)); Text(second.toString() + " second por home e jaben", color = Color.White, fontSize = 18.sp) } }
 @Composable fun JatriHomeScreen(onLogout: () -> Unit) {
 val context = LocalContext.current
 var page by remember { mutableStateOf("home") }; var pickup by remember { mutableStateOf("") }
@@ -171,10 +249,13 @@ var myLat by remember { mutableStateOf(0.0) }; var myLon by remember { mutableSt
 fun gpsNao() { pickup = "Location khujchi..."; locationNao(context) { lat, lon -> myLat = lat; myLon = lon; elakarNamNao(lat, lon) { pickup = it } } }
 val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
 if (granted) gpsNao() else Toast.makeText(context, "Location permission na dile GPS cholbe na", Toast.LENGTH_LONG).show() }
+if (page == "ad30") { AdScreen(30) { page = "home" }; return }
 Column(Modifier.fillMaxSize().background(Color.White)) {
 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-Image(painterResource(R.drawable.mishuk), "logo", Modifier.size(64.dp)); Spacer(Modifier.width(10.dp))
-Row(Modifier.weight(1f)) { Text("Riksa ", fontSize = 30.sp, fontWeight = FontWeight.Bold); Text("Khojo", color = Sobuj, fontSize = 30.sp, fontWeight = FontWeight.Bold) }
+Logo(64); Spacer(Modifier.width(10.dp))
+Column(Modifier.weight(1f)) {
+Row { Text("Riksa", fontSize = 26.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.width(6.dp)); Text("Khojo", color = Sobuj, fontSize = 26.sp, fontWeight = FontWeight.Bold) }
+Text("Find Mishuk Nearby", color = Color.Gray, fontSize = 13.sp) }
 Box(Modifier.size(48.dp).background(Color(0xFFF2F2F2), CircleShape).clickable { page = "notification" }, contentAlignment = Alignment.Center) { Text("🔔", fontSize = 24.sp) } }
 Box(Modifier.weight(1f).fillMaxWidth()) { when (page) {
 "home" -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
@@ -198,7 +279,9 @@ Spacer(Modifier.height(18.dp))
 Button({ page = "khujchi" }, Modifier.fillMaxWidth().height(66.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B9A4A))) {
 Text("রিক্সা খুঁজুন  🔍", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
 Spacer(Modifier.height(16.dp)) }
-"khujchi" -> KhujchiScreen(if (pickup == "Location khujchi...") "" else pickup, destination) { page = "home" }
+"khujchi" -> KhujchiScreen(if (pickup == "Location khujchi...") "" else pickup, destination, { page = "home" }, { page = "painai" }, { page = "paisi" })
+"paisi" -> ChalokPaisiScreen({ page = "ad30" }, { page = "home" })
+"painai" -> ChalokPaiNaiScreen({ page = "khujchi" }, { page = "home" })
 "notification" -> Column(Modifier.fillMaxSize().padding(20.dp)) {
 Text("🔔 Notification", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Sobuj)
 Spacer(Modifier.height(16.dp)); Text("App er offer ar khobor ekhane asbe", fontSize = 17.sp, color = Color.Gray) }
@@ -212,7 +295,7 @@ else -> Column(Modifier.fillMaxSize().padding(20.dp)) {
 Text("Profile", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Sobuj); Spacer(Modifier.height(30.dp))
 Button(onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) { Text("Logout", color = Color.White) } } } }
 Row(Modifier.fillMaxWidth().background(Color.White).padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-Text("🏠\nHome", color = if (page == "home" || page == "khujchi") Sobuj else Color.Gray, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.clickable { page = "home" }.padding(6.dp))
+Text("🏠\nHome", color = if (page == "home" || page == "khujchi" || page == "painai" || page == "paisi") Sobuj else Color.Gray, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.clickable { page = "home" }.padding(6.dp))
 Text("🕐\nTrip List", color = if (page == "trips") Sobuj else Color.Gray, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.clickable { page = "trips" }.padding(6.dp))
 Text("💳\nPayment", color = if (page == "payment") Sobuj else Color.Gray, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.clickable { page = "payment" }.padding(6.dp))
 Text("👤\nProfile", color = if (page == "profile") Sobuj else Color.Gray, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.clickable { page = "profile" }.padding(6.dp)) } } }
