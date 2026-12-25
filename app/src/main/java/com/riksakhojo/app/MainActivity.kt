@@ -56,7 +56,7 @@ if (user == null) {
             }
         }
     }
-}
+
 
 @Composable
 fun LoginScreen(onLoginSuccess: () -> Unit) {
