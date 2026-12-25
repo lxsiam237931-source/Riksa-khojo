@@ -112,7 +112,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
             enabled = !loading,
             modifier = Modifier.fillMaxWidth().height(58.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B7A3E)
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B7A3E))
         ) {
             Text(
                 if (loading) "অপেক্ষা করুন..." else "Gmail দিয়ে Login",
