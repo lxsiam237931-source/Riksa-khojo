@@ -102,6 +102,17 @@ fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
     }
 }
 
+fun elakarNam(context: Context, lat: Double, lon: Double): String {
+    return try {
+        val list = android.location.Geocoder(context).getFromLocation(lat, lon, 1)
+        val a = list?.firstOrNull()
+        val nam = listOfNotNull(a?.thoroughfare, a?.subLocality, a?.locality).distinct().joinToString(", ")
+        if (nam.isBlank()) "আমার Location" else nam
+    } catch (e: Exception) {
+        "আমার Location"
+    }
+}
+
 @Composable
 fun RoleSelectScreen(onSelect: (String) -> Unit) {
     Column(
@@ -229,8 +240,7 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
     var myLon by remember { mutableStateOf(88.9318) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
-            pickup = "আমার Location"
-            locationNao(context) { lat, lon -> myLat = lat; myLon = lon }
+            locationNao(context) { lat, lon -> myLat = lat; myLon = lon; pickup = elakarNam(context, lat, lon) }
         } else {
             Toast.makeText(context, "Location permission na dile GPS cholbe na", Toast.LENGTH_LONG).show()
         }
@@ -258,8 +268,7 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                     Button(onClick = {
                         if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                            pickup = "আমার Location"
-                            locationNao(context) { lat, lon -> myLat = lat; myLon = lon }
+                            locationNao(context) { lat, lon -> myLat = lat; myLon = lon; pickup = elakarNam(context, lat, lon) }
                         } else {
                             permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                         }
@@ -316,14 +325,26 @@ fun AsolMap(lat: Double, lon: Double) {
             org.osmdroid.config.Configuration.getInstance().load(ctx, ctx.getSharedPreferences("osmdroid", 0))
             org.osmdroid.config.Configuration.getInstance().userAgentValue = ctx.packageName
             org.osmdroid.views.MapView(ctx).apply {
-                setTileSource(org.osmdroid.tileprovider.tilesource.TileSourceFactory.MAPNIK)
+                val tileSource = org.osmdroid.tileprovider.tilesource.XYTileSource(
+                    "Voyager", 0, 19, 256, ".png",
+                    arrayOf(
+                        "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+                        "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+                        "https://c.basemaps.cartocdn.com/rastertiles/voyager/",
+                        "https://d.basemaps.cartocdn.com/rastertiles/voyager/"
+                    )
+                )
+                setTileSource(tileSource)
                 setMultiTouchControls(true)
-                controller.setZoom(15.0)
+                zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
+                controller.setZoom(17.0)
                 controller.setCenter(org.osmdroid.util.GeoPoint(lat, lon))
                 val marker = org.osmdroid.views.overlay.Marker(this)
                 marker.position = org.osmdroid.util.GeoPoint(lat, lon)
+                marker.title = "আপনি এখানে"
                 marker.setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_BOTTOM)
                 overlays.add(marker)
+                marker.showInfoWindow()
             }
         },
         update = { mapView ->
@@ -331,6 +352,8 @@ fun AsolMap(lat: Double, lon: Double) {
             mapView.controller.animateTo(point)
             val marker = mapView.overlays.firstOrNull() as? org.osmdroid.views.overlay.Marker
             marker?.position = point
+            marker?.title = "আপনি এখানে"
+            marker?.showInfoWindow()
             mapView.invalidate()
         },
         modifier = Modifier.fillMaxSize()
