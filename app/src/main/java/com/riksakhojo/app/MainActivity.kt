@@ -273,34 +273,17 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
 fun AsolMap() {
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { ctx ->
-            android.webkit.WebView(ctx).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.loadWithOverviewMode = true
-                settings.useWideViewPort = true
-                settings.userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
-                webViewClient = android.webkit.WebViewClient()
-                val html = """
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
-                    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-                    <style>html,body,#map{height:100%;margin:0;padding:0;background:#dff2e4;}</style>
-                    </head>
-                    <body>
-                    <div id="map"></div>
-                    <script>
-                    var map = L.map('map').setView([24.7936, 88.9318], 14);
-                    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {maxZoom: 19, subdomains: 'abcd'}).addTo(map);
-                    L.marker([24.7936, 88.9318]).addTo(map);
-                    setTimeout(function(){ map.invalidateSize(); }, 500);
-                    </script>
-                    </body>
-                    </html>
-                """.trimIndent()
-                loadDataWithBaseURL("https://cdn.jsdelivr.net/", html, "text/html", "UTF-8", null)
+            org.osmdroid.config.Configuration.getInstance().load(ctx, ctx.getSharedPreferences("osmdroid", 0))
+            org.osmdroid.config.Configuration.getInstance().userAgentValue = ctx.packageName
+            org.osmdroid.views.MapView(ctx).apply {
+                setTileSource(org.osmdroid.tileprovider.tilesource.TileSourceFactory.MAPNIK)
+                setMultiTouchControls(true)
+                controller.setZoom(15.0)
+                controller.setCenter(org.osmdroid.util.GeoPoint(24.7936, 88.9318))
+                val marker = org.osmdroid.views.overlay.Marker(this)
+                marker.position = org.osmdroid.util.GeoPoint(24.7936, 88.9318)
+                marker.setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_BOTTOM)
+                overlays.add(marker)
             }
         },
         modifier = Modifier.fillMaxSize()
