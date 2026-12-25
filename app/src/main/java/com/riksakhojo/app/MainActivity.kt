@@ -52,8 +52,6 @@ class MainActivity : ComponentActivity() {
                     }
                 } else {
                     JatriHomeScreen(
-                         
-                         
                         onLogout = {
                             FirebaseAuth.getInstance().signOut()
                             user = null
@@ -195,6 +193,7 @@ fun ProfileSetupScreen(role: String, onSave: (String, String, String, String, St
         }
     }
 }
+
 @Composable
 fun JatriHomeScreen(onLogout: () -> Unit) {
     var page by remember { mutableStateOf("home") }
@@ -217,11 +216,8 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
                         Text("Banner Ad", color = Color.Gray, fontSize = 18.sp)
                     }
                     Spacer(Modifier.height(14.dp))
-                    Box(modifier = Modifier.fillMaxWidth().height(240.dp).background(Color(0xFFDFF2E4), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            AsolMap()
-                            
-                        }
+                    Box(modifier = Modifier.fillMaxWidth().height(240.dp).background(Color(0xFFDFF2E4), RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp))) {
+                        AsolMap()
                     }
                     Spacer(Modifier.height(14.dp))
                     Button(onClick = { pickup = "আমার Location" }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE8F5EC))) {
@@ -269,12 +265,17 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
         }
     }
 }
+
 @Composable
 fun AsolMap() {
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { ctx ->
             android.webkit.WebView(ctx).apply {
                 settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.loadWithOverviewMode = true
+                settings.useWideViewPort = true
+                webViewClient = android.webkit.WebViewClient()
                 loadUrl("https://www.openstreetmap.org/export/embed.html?bbox=88.8918,24.7636,88.9718,24.8236&layer=mapnik&marker=24.7936,88.9318")
             }
         },
