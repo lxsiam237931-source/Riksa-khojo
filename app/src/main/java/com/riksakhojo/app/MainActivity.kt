@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -72,44 +73,41 @@ fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
     var paisi = false
     val listener = object : android.location.LocationListener {
         override fun onLocationChanged(loc: android.location.Location) {
+            if (loc.accuracy > 50f) return
             if (loc.accuracy < bestAccuracy) { bestAccuracy = loc.accuracy; paisi = true; onLocation(loc.latitude, loc.longitude) }
-            if (loc.accuracy <= 20f) lm.removeUpdates(this)
+            if (loc.accuracy <= 15f) lm.removeUpdates(this)
         }
     }
     try {
-        val providers = mutableListOf<String>()
-        if (android.os.Build.VERSION.SDK_INT >= 31 && lm.allProviders.contains(android.location.LocationManager.FUSED_PROVIDER)) providers.add(android.location.LocationManager.FUSED_PROVIDER)
-        if (lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)) providers.add(android.location.LocationManager.GPS_PROVIDER)
-        if (lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)) providers.add(android.location.LocationManager.NETWORK_PROVIDER)
-        providers.forEach { provider ->
-            try {
-                val last = lm.getLastKnownLocation(provider)
-                if (last != null && last.accuracy < bestAccuracy && System.currentTimeMillis() - last.time < 120000) { bestAccuracy = last.accuracy; paisi = true; onLocation(last.latitude, last.longitude) }
-                lm.requestLocationUpdates(provider, 1000L, 0f, listener)
-            } catch (e: Exception) { }
+        if (!lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)) {
+            Toast.makeText(context, "Phone er Location ON koro", Toast.LENGTH_LONG).show(); return
         }
+        lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000L, 0f, listener)
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             lm.removeUpdates(listener)
-            if (!paisi) Toast.makeText(context, "Location pawa gelo na, baire giye abar click koro", Toast.LENGTH_LONG).show()
-        }, 30000)
-    } catch (e: Exception) { }
+            if (!paisi) Toast.makeText(context, "GPS pawa gelo na, baire giye abar click koro", Toast.LENGTH_LONG).show()
+        }, 60000)
+    } catch (e: Exception) { Toast.makeText(context, "Location error: ${e.message}", Toast.LENGTH_LONG).show() }
 }
 
 fun elakarNamNao(lat: Double, lon: Double, onResult: (String) -> Unit) {
     Thread {
-        var nam = "আমার Location"
+        var nam = ""
         try {
-            val url = java.net.URL("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lon&zoom=18&addressdetails=1")
+            val url = java.net.URL("https://photon.komoot.io/reverse?lat=$lat&lon=$lon")
             val conn = url.openConnection() as java.net.HttpURLConnection
             conn.setRequestProperty("User-Agent", "RiksaKhojoApp"); conn.connectTimeout = 8000; conn.readTimeout = 8000
             val text = conn.inputStream.bufferedReader().readText()
-            val address = org.json.JSONObject(text).optJSONObject("address")
-            if (address != null) {
-                val keys = listOf("neighbourhood", "suburb", "quarter", "road", "hamlet", "village")
-                val parts = keys.map { address.optString(it) }.filter { it.isNotBlank() }.distinct()
-                if (parts.isNotEmpty()) nam = parts.take(2).joinToString(", ")
+            val features = org.json.JSONObject(text).optJSONArray("features")
+            if (features != null && features.length() > 0) {
+                val p = features.getJSONObject(0).optJSONObject("properties")
+                if (p != null) {
+                    val parts = listOf(p.optString("name"), p.optString("street"), p.optString("district")).filter { it.isNotBlank() }.distinct()
+                    if (parts.isNotEmpty()) nam = parts.take(2).joinToString(", ")
+                }
             }
         } catch (e: Exception) { }
+        if (nam.isBlank()) nam = "আমার Location"
         android.os.Handler(android.os.Looper.getMainLooper()).post { onResult(nam) }
     }.start()
 }
@@ -208,42 +206,64 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
     val context = LocalContext.current
     var page by remember { mutableStateOf("home") }; var pickup by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
-    var myLat by remember { mutableStateOf(24.7936) }; var myLon by remember { mutableStateOf(88.9318) }
+    var myLat by remember { mutableStateOf(0.0) }; var myLon by remember { mutableStateOf(0.0) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { pickup = "Location khujchi..."; locationNao(context) { lat, lon -> myLat = lat; myLon = lon; elakarNamNao(lat, lon) { pickup = it } } }
         else Toast.makeText(context, "Location permission na dile GPS cholbe na", Toast.LENGTH_LONG).show()
     }
     Column(modifier = Modifier.fillMaxSize().background(Color.White)) {
         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painter = painterResource(id = R.drawable.mishuk), contentDescription = "logo", modifier = Modifier.size(52.dp))
+            Image(painter = painterResource(id = R.drawable.mishuk), contentDescription = "logo", modifier = Modifier.size(64.dp))
             Spacer(Modifier.width(10.dp))
             Row(modifier = Modifier.weight(1f)) {
-                Text("Riksa ", color = Color.Black, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text("Khojo", color = Color(0xFF0B7A3E), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text("Riksa ", color = Color.Black, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text("Khojo", color = Color(0xFF0B7A3E), fontSize = 30.sp, fontWeight = FontWeight.Bold)
             }
-            Text("🔔", fontSize = 28.sp, modifier = Modifier.clickable { page = "notification" }.padding(8.dp))
+            Box(modifier = Modifier.size(48.dp).background(Color(0xFFF2F2F2), CircleShape).clickable { page = "notification" }, contentAlignment = Alignment.Center) {
+                Text("🔔", fontSize = 24.sp)
+            }
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (page) {
                 "home" -> Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
-                    Box(modifier = Modifier.fillMaxWidth().height(70.dp).background(Color(0xFFE8F5EC), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Text("Banner Ad", color = Color.Gray, fontSize = 18.sp) }
-                    Spacer(Modifier.height(14.dp))
-                    Box(modifier = Modifier.fillMaxWidth().height(240.dp).background(Color(0xFFDFF2E4), RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp))) { AsolMap(myLat, myLon) }
-                    Spacer(Modifier.height(14.dp))
-                    Button(onClick = {
-                        if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                            pickup = "Location khujchi..."; locationNao(context) { lat, lon -> myLat = lat; myLon = lon; elakarNamNao(lat, lon) { pickup = it } }
-                        } else permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                    }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE8F5EC))) {
-                        Text("◎  আমার Location", color = Color(0xFF0B7A3E), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Box(modifier = Modifier.fillMaxWidth().height(64.dp).background(Color(0xFFF5F7F8), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                        Text("Banner Ad", color = Color.Gray, fontSize = 18.sp)
                     }
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(value = pickup, onValueChange = { pickup = it }, label = { Text("আপনি কোথায় আছেন") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(value = destination, onValueChange = { destination = it }, label = { Text("কোথায় যাবেন") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = { }, modifier = Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B7A3E))) {
-                        Text("Book করো  →", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(18.dp))
+                    Column(modifier = Modifier.fillMaxWidth().background(Color(0xFFE3F4E8), RoundedCornerShape(22.dp)).padding(vertical = 26.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(modifier = Modifier.size(54.dp).background(Color(0xFFBFE8CC), CircleShape), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.size(22.dp).background(Color(0xFF00C853), CircleShape))
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text("আপনার ১.৫ কিমির মধ্যে", fontSize = 20.sp, color = Color.Black, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(6.dp))
+                        Text("৫ জন চালক online আছে", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B7A3E), textAlign = TextAlign.Center)
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    OutlinedTextField(
+                        value = pickup, onValueChange = { pickup = it },
+                        placeholder = { Text("আপনি কোথায় আছেন (না লিখলেও হবে)", color = Color.Gray) },
+                        leadingIcon = { Text("📍", fontSize = 20.sp) },
+                        trailingIcon = {
+                            Text("◎", fontSize = 26.sp, color = Color.Gray, modifier = Modifier.clickable {
+                                if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                                    pickup = "Location khujchi..."
+                                    locationNao(context) { lat, lon -> myLat = lat; myLon = lon; elakarNamNao(lat, lon) { pickup = it } }
+                                } else permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                            }.padding(6.dp))
+                        },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp)
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = destination, onValueChange = { destination = it },
+                        placeholder = { Text("কোথায় যাবেন (না লিখলেও হবে)", color = Color.Gray) },
+                        leadingIcon = { Text("🚩", fontSize = 20.sp) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp)
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Button(onClick = { }, modifier = Modifier.fillMaxWidth().height(66.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B9A4A))) {
+                        Text("রিক্সা খুঁজুন  🔍", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(16.dp))
                 }
@@ -267,48 +287,10 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
             }
         }
         Row(modifier = Modifier.fillMaxWidth().background(Color.White).padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Text("🏠\nHome", color = if (page == "home") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { page = "home" }.padding(6.dp))
-            Text("🕐\nTrip List", color = if (page == "trips") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { page = "trips" }.padding(6.dp))
-            Text("💳\nPayment", color = if (page == "payment") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { page = "payment" }.padding(6.dp))
-            Text("👤\nProfile", color = if (page == "profile") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { page = "profile" }.padding(6.dp))
+            Text("🏠\nHome", color = if (page == "home") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.clickable { page = "home" }.padding(6.dp))
+            Text("🕐\nTrip List", color = if (page == "trips") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.clickable { page = "trips" }.padding(6.dp))
+            Text("💳\nPayment", color = if (page == "payment") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.clickable { page = "payment" }.padding(6.dp))
+            Text("👤\nProfile", color = if (page == "profile") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.clickable { page = "profile" }.padding(6.dp))
         }
     }
-}
-
-@Composable
-fun AsolMap(lat: Double, lon: Double) {
-    androidx.compose.ui.viewinterop.AndroidView(
-        factory = { ctx ->
-            org.maplibre.android.MapLibre.getInstance(ctx)
-            org.maplibre.android.maps.MapView(ctx).apply {
-                onCreate(null); onStart(); onResume()
-                getMapAsync { map ->
-                    map.uiSettings.isAttributionEnabled = false
-                    map.uiSettings.isLogoEnabled = false
-                    map.setStyle("https://tiles.openfreemap.org/styles/liberty") { style ->
-                        val source = org.maplibre.android.style.sources.GeoJsonSource("my-location", org.maplibre.geojson.Point.fromLngLat(lon, lat))
-                        style.addSource(source)
-                        val layer = org.maplibre.android.style.layers.CircleLayer("my-location-layer", "my-location")
-                        layer.setProperties(
-                            org.maplibre.android.style.layers.PropertyFactory.circleRadius(10f),
-                            org.maplibre.android.style.layers.PropertyFactory.circleColor("#0B7A3E"),
-                            org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth(3f),
-                            org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor("#FFFFFF")
-                        )
-                        style.addLayer(layer)
-                    }
-                    map.cameraPosition = org.maplibre.android.camera.CameraPosition.Builder()
-                        .target(org.maplibre.android.geometry.LatLng(lat, lon)).zoom(15.0).build()
-                }
-            }
-        },
-        update = { mapView ->
-            mapView.getMapAsync { map ->
-                map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(org.maplibre.android.geometry.LatLng(lat, lon), 16.0))
-                val source = map.style?.getSourceAs<org.maplibre.android.style.sources.GeoJsonSource>("my-location")
-                source?.setGeoJson(org.maplibre.geojson.Point.fromLngLat(lon, lat))
-            }
-        },
-        modifier = Modifier.fillMaxSize()
-    )
 }
