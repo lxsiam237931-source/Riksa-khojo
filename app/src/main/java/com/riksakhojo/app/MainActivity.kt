@@ -85,10 +85,12 @@ class MainActivity : ComponentActivity() {
 fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
     val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
     var bestAccuracy = Float.MAX_VALUE
+    var paisi = false
     val listener = object : android.location.LocationListener {
         override fun onLocationChanged(loc: android.location.Location) {
             if (loc.accuracy < bestAccuracy) {
                 bestAccuracy = loc.accuracy
+                paisi = true
                 onLocation(loc.latitude, loc.longitude)
             }
             if (loc.accuracy <= 20f) {
@@ -97,11 +99,33 @@ fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
         }
     }
     try {
+        val providers = mutableListOf<String>()
+        if (android.os.Build.VERSION.SDK_INT >= 31 && lm.allProviders.contains(android.location.LocationManager.FUSED_PROVIDER)) {
+            providers.add(android.location.LocationManager.FUSED_PROVIDER)
+        }
         if (lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)) {
-            lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000L, 0f, listener)
+            providers.add(android.location.LocationManager.GPS_PROVIDER)
+        }
+        if (lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)) {
+            providers.add(android.location.LocationManager.NETWORK_PROVIDER)
+        }
+        providers.forEach { provider ->
+            try {
+                val last = lm.getLastKnownLocation(provider)
+                if (last != null && last.accuracy < bestAccuracy && System.currentTimeMillis() - last.time < 120000) {
+                    bestAccuracy = last.accuracy
+                    paisi = true
+                    onLocation(last.latitude, last.longitude)
+                }
+                lm.requestLocationUpdates(provider, 1000L, 0f, listener)
+            } catch (e: Exception) {
+            }
         }
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             lm.removeUpdates(listener)
+            if (!paisi) {
+                Toast.makeText(context, "Location pawa gelo na, baire giye abar click koro", Toast.LENGTH_LONG).show()
+            }
         }, 30000)
     } catch (e: SecurityException) {
     } catch (e: Exception) {
@@ -345,17 +369,18 @@ fun AsolMap(lat: Double, lon: Double) {
             org.osmdroid.config.Configuration.getInstance().userAgentValue = ctx.packageName
             org.osmdroid.views.MapView(ctx).apply {
                 val tileSource = org.osmdroid.tileprovider.tilesource.XYTileSource(
-                    "CyclOSM", 0, 20, 256, ".png",
+                    "CartoVoyager", 0, 20, 256, ".png",
                     arrayOf(
-                        "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/",
-                        "https://b.tile-cyclosm.openstreetmap.fr/cyclosm/",
-                        "https://c.tile-cyclosm.openstreetmap.fr/cyclosm/"
+                        "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+                        "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+                        "https://c.basemaps.cartocdn.com/rastertiles/voyager/",
+                        "https://d.basemaps.cartocdn.com/rastertiles/voyager/"
                     )
                 )
                 setTileSource(tileSource)
                 setMultiTouchControls(true)
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
-                controller.setZoom(15.0)
+                controller.setZoom(16.0)
                 controller.setCenter(org.osmdroid.util.GeoPoint(lat, lon))
                 val marker = org.osmdroid.views.overlay.Marker(this)
                 marker.position = org.osmdroid.util.GeoPoint(lat, lon)
