@@ -219,8 +219,8 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                     Box(modifier = Modifier.fillMaxWidth().height(240.dp).background(Color(0xFFDFF2E4), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Image(painter = painterResource(id = R.drawable.mishuk), contentDescription = "map", modifier = Modifier.size(110.dp))
-                            Text("Map ekhane asbe", color = Color(0xFF0B7A3E), fontWeight = FontWeight.Bold)
+                            AsolMap()
+                            
                         }
                     }
                     Spacer(Modifier.height(14.dp))
@@ -268,4 +268,16 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
             Text("👤\nProfile", color = if (page == "profile") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { page = "profile" }.padding(6.dp))
         }
     }
+}
+@Composable
+fun AsolMap() {
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { ctx ->
+            android.webkit.WebView(ctx).apply {
+                settings.javaScriptEnabled = true
+                loadDataWithBaseURL(null, "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'><link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><style>html,body,#m{height:100%;margin:0}</style></head><body><div id='m'></div><script>var m=L.map('m').setView([24.7936,88.9318],14);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(m);L.marker([24.7936,88.9318]).addTo(m);</script></body></html>", "text/html", "UTF-8", null)
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    )
 }
