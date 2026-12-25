@@ -88,14 +88,14 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B7A3E))
+            .background(Color.White)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Riksa Khojo", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+        Text("Riksa Khojo", color =Color(0xFF0B7A3E), fontSize = 38.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
-        Text("আপনার এলাকার রিক্সা, এক ক্লিকেই", color = Color.White, fontSize = 17.sp)
+        Text("আপনার এলাকার রিক্সা, এক ক্লিকেই", color = Color.Gray, fontSize = 17.sp)
         Spacer(Modifier.height(60.dp))
         Button(
             onClick = {
@@ -112,17 +112,17 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
             enabled = !loading,
             modifier = Modifier.fillMaxWidth().height(58.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B7A3E)
         ) {
             Text(
                 if (loading) "অপেক্ষা করুন..." else "Gmail দিয়ে Login",
-                color = Color(0xFF0B7A3E),
+                color = Color.White,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.height(18.dp))
-        Text("Login করলেই account তৈরি হয়ে যাবে", color = Color.White, fontSize = 14.sp)
+        Text("Login করলেই account তৈরি হয়ে যাবে", color = Color.Gray, fontSize = 14.sp)
     }
 }
 
