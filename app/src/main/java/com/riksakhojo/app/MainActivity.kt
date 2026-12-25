@@ -170,7 +170,7 @@ fun ProfileSetupScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(painter = painterResource(id = R.drawable.ic_launcher_foreground), contentDescription = "logo", modifier = Modifier.size(90.dp))
+        Image(painter = painterResource(id = R.drawable.mishuk), contentDescription = "logo", modifier = Modifier.size(90.dp))
 Spacer(modifier = Modifier.height(12.dp))
            Text( text = "Riksa Khojo",
             fontSize = 30.sp,
