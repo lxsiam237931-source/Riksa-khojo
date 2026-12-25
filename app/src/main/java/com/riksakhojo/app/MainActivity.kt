@@ -275,7 +275,7 @@ fun AsolMap() {
         factory = { ctx ->
             android.webkit.WebView(ctx).apply {
                 settings.javaScriptEnabled = true
-                loadDataWithBaseURL(null, "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'><link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><style>html,body,#m{height:100%;margin:0}</style></head><body><div id='m'></div><script>var m=L.map('m').setView([24.7936,88.9318],14);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(m);L.marker([24.7936,88.9318]).addTo(m);</script></body></html>", "text/html", "UTF-8", null)
+                loadUrl("https://www.openstreetmap.org/export/embed.html?bbox=88.8918,24.7636,88.9718,24.8236&layer=mapnik&marker=24.7936,88.9318")
             }
         },
         modifier = Modifier.fillMaxSize()
