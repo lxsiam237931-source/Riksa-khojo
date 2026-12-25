@@ -102,15 +102,26 @@ fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
     }
 }
 
-fun elakarNam(context: Context, lat: Double, lon: Double): String {
-    return try {
-        val list = android.location.Geocoder(context).getFromLocation(lat, lon, 1)
-        val a = list?.firstOrNull()
-        val nam = listOfNotNull(a?.thoroughfare, a?.subLocality, a?.locality).distinct().joinToString(", ")
-        if (nam.isBlank()) "আমার Location" else nam
-    } catch (e: Exception) {
-        "আমার Location"
-    }
+fun elakarNamNao(lat: Double, lon: Double, onResult: (String) -> Unit) {
+    Thread {
+        var nam = "আমার Location"
+        try {
+            val url = java.net.URL("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lon&zoom=18&addressdetails=1")
+            val conn = url.openConnection() as java.net.HttpURLConnection
+            conn.setRequestProperty("User-Agent", "RiksaKhojoApp")
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            val text = conn.inputStream.bufferedReader().readText()
+            val address = org.json.JSONObject(text).optJSONObject("address")
+            if (address != null) {
+                val keys = listOf("neighbourhood", "suburb", "quarter", "road", "hamlet", "village")
+                val parts = keys.map { address.optString(it) }.filter { it.isNotBlank() }.distinct()
+                if (parts.isNotEmpty()) nam = parts.take(2).joinToString(", ")
+            }
+        } catch (e: Exception) {
+        }
+        android.os.Handler(android.os.Looper.getMainLooper()).post { onResult(nam) }
+    }.start()
 }
 
 @Composable
@@ -240,7 +251,8 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
     var myLon by remember { mutableStateOf(88.9318) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
-            locationNao(context) { lat, lon -> myLat = lat; myLon = lon; pickup = elakarNam(context, lat, lon) }
+            pickup = "Location khujchi..."
+            locationNao(context) { lat, lon -> myLat = lat; myLon = lon; elakarNamNao(lat, lon) { pickup = it } }
         } else {
             Toast.makeText(context, "Location permission na dile GPS cholbe na", Toast.LENGTH_LONG).show()
         }
@@ -268,7 +280,8 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                     Button(onClick = {
                         if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                            locationNao(context) { lat, lon -> myLat = lat; myLon = lon; pickup = elakarNam(context, lat, lon) }
+                            pickup = "Location khujchi..."
+                            locationNao(context) { lat, lon -> myLat = lat; myLon = lon; elakarNamNao(lat, lon) { pickup = it } }
                         } else {
                             permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                         }
@@ -326,12 +339,11 @@ fun AsolMap(lat: Double, lon: Double) {
             org.osmdroid.config.Configuration.getInstance().userAgentValue = ctx.packageName
             org.osmdroid.views.MapView(ctx).apply {
                 val tileSource = org.osmdroid.tileprovider.tilesource.XYTileSource(
-                    "Voyager", 0, 19, 256, ".png",
+                    "CyclOSM", 0, 20, 256, ".png",
                     arrayOf(
-                        "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                        "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                        "https://c.basemaps.cartocdn.com/rastertiles/voyager/",
-                        "https://d.basemaps.cartocdn.com/rastertiles/voyager/"
+                        "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/",
+                        "https://b.tile-cyclosm.openstreetmap.fr/cyclosm/",
+                        "https://c.tile-cyclosm.openstreetmap.fr/cyclosm/"
                     )
                 )
                 setTileSource(tileSource)
