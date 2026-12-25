@@ -1,6 +1,8 @@
 package com.riksakhojo.app
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -77,6 +79,26 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+    try {
+        val last = lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+            ?: lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+        if (last != null) onLocation(last.latitude, last.longitude)
+        lm.requestLocationUpdates(
+            android.location.LocationManager.GPS_PROVIDER, 0L, 0f,
+            object : android.location.LocationListener {
+                override fun onLocationChanged(loc: android.location.Location) {
+                    onLocation(loc.latitude, loc.longitude)
+                    lm.removeUpdates(this)
+                }
+            }
+        )
+    } catch (e: SecurityException) {
+    } catch (e: Exception) {
     }
 }
 
@@ -199,9 +221,20 @@ fun ProfileSetupScreen(role: String, onSave: (String, String, String, String, St
 
 @Composable
 fun JatriHomeScreen(onLogout: () -> Unit) {
+    val context = LocalContext.current
     var page by remember { mutableStateOf("home") }
     var pickup by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
+    var myLat by remember { mutableStateOf(24.7936) }
+    var myLon by remember { mutableStateOf(88.9318) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            pickup = "আমার Location"
+            locationNao(context) { lat, lon -> myLat = lat; myLon = lon }
+        } else {
+            Toast.makeText(context, "Location permission na dile GPS cholbe na", Toast.LENGTH_LONG).show()
+        }
+    }
     Column(modifier = Modifier.fillMaxSize().background(Color.White)) {
         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painter = painterResource(id = R.drawable.mishuk), contentDescription = "logo", modifier = Modifier.size(52.dp))
@@ -220,10 +253,17 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
                     }
                     Spacer(Modifier.height(14.dp))
                     Box(modifier = Modifier.fillMaxWidth().height(240.dp).background(Color(0xFFDFF2E4), RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp))) {
-                        AsolMap()
+                        AsolMap(myLat, myLon)
                     }
                     Spacer(Modifier.height(14.dp))
-                    Button(onClick = { pickup = "আমার Location" }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE8F5EC))) {
+                    Button(onClick = {
+                        if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                            pickup = "আমার Location"
+                            locationNao(context) { lat, lon -> myLat = lat; myLon = lon }
+                        } else {
+                            permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                        }
+                    }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE8F5EC))) {
                         Text("◎  আমার Location", color = Color(0xFF0B7A3E), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(12.dp))
@@ -270,7 +310,7 @@ fun JatriHomeScreen(onLogout: () -> Unit) {
 }
 
 @Composable
-fun AsolMap() {
+fun AsolMap(lat: Double, lon: Double) {
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { ctx ->
             org.osmdroid.config.Configuration.getInstance().load(ctx, ctx.getSharedPreferences("osmdroid", 0))
@@ -279,12 +319,19 @@ fun AsolMap() {
                 setTileSource(org.osmdroid.tileprovider.tilesource.TileSourceFactory.MAPNIK)
                 setMultiTouchControls(true)
                 controller.setZoom(15.0)
-                controller.setCenter(org.osmdroid.util.GeoPoint(24.7936, 88.9318))
+                controller.setCenter(org.osmdroid.util.GeoPoint(lat, lon))
                 val marker = org.osmdroid.views.overlay.Marker(this)
-                marker.position = org.osmdroid.util.GeoPoint(24.7936, 88.9318)
+                marker.position = org.osmdroid.util.GeoPoint(lat, lon)
                 marker.setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_BOTTOM)
                 overlays.add(marker)
             }
+        },
+        update = { mapView ->
+            val point = org.osmdroid.util.GeoPoint(lat, lon)
+            mapView.controller.animateTo(point)
+            val marker = mapView.overlays.firstOrNull() as? org.osmdroid.views.overlay.Marker
+            marker?.position = point
+            mapView.invalidate()
         },
         modifier = Modifier.fillMaxSize()
     )
