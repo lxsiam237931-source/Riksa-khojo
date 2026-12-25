@@ -52,7 +52,7 @@ else if (role.isBlank()) RoleSelectScreen { role = it; prefs.edit().putString("r
 else if (!done) ProfileSetupScreen(role) { n, num, b, j, t, r ->
 prefs.edit().putString("nam", n).putString("number", num).putString("bivag", b).putString("jela", j).putString("thana", t).putString("role", r).putBoolean("profileDone", true).apply(); done = true }
 else JatriHomeScreen { FirebaseAuth.getInstance().signOut(); prefs.edit().clear().apply(); user = null; role = ""; done = false }
-}}}}}
+}}}}
 fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
 val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
 var best = Float.MAX_VALUE; var paisi = false
