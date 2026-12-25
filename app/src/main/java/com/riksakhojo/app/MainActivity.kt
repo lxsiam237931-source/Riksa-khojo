@@ -18,6 +18,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
@@ -30,17 +34,24 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 var user by remember { mutableStateOf(FirebaseAuth.getInstance().currentUser) }
-                if (user == null) {
-                    LoginScreen { user = FirebaseAuth.getInstance().currentUser }
-                } else {
-                    HomeScreen(
-                        name = user?.displayName ?: "",
-                        email = user?.email ?: "",
-                        onLogout = {
-                            FirebaseAuth.getInstance().signOut()
-                            user = null
-                        }
-                    )
+var profileDone by remember { mutableStateOf(false) }
+if (user == null) {
+    LoginScreen { user = FirebaseAuth.getInstance().currentUser }
+} else if (!profileDone) {
+    ProfileSetupScreen { nam, number, bivag, jela, thana, role ->
+        profileDone = true
+    }
+} else {
+    HomeScreen(
+        name = user?.displayName ?: "",
+        email = user?.email ?: "",
+        onLogout = {
+            FirebaseAuth.getInstance().signOut()
+            user = null
+            profileDone = false
+        }
+    )
+}
                 }
             }
         }
@@ -129,6 +140,145 @@ fun HomeScreen(name: String, email: String, onLogout: () -> Unit) {
         Spacer(Modifier.height(40.dp))
         Button(onClick = onLogout) {
             Text("Logout")
+        }
+    }
+}
+@Composable
+fun ProfileSetupScreen(
+    onSave: (String, String, String, String, String, String) -> Unit
+) {
+    var nam by remember { mutableStateOf("") }
+    var number by remember { mutableStateOf("") }
+    var bivag by remember { mutableStateOf("") }
+    var jela by remember { mutableStateOf("") }
+    var thana by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf("") }
+    var vul by remember { mutableStateOf("") }
+
+    val bivagList = listOf(
+        "Dhaka", "Chattogram", "Rajshahi", "Khulna",
+        "Barishal", "Sylhet", "Rangpur", "Mymensingh"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Riksa Khojo",
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF0A7A42)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(text = "আপনার তথ্য দিন", fontSize = 18.sp)
+        Spacer(modifier = Modifier.height(24.dp))
+
+        OutlinedTextField(
+            value = nam,
+            onValueChange = { nam = it },
+            label = { Text("আপনার নাম") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = number,
+            onValueChange = { number = it },
+            label = { Text("মোবাইল নম্বর") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(text = "বিভাগ বাছুন", modifier = Modifier.fillMaxWidth())
+        Spacer(modifier = Modifier.height(8.dp))
+        bivagList.chunked(2).forEach { row ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                row.forEach { item ->
+                    Button(
+                        onClick = { bivag = item },
+                        modifier = Modifier.weight(1f).padding(4.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (bivag == item) Color(0xFF0A7A42) else Color.LightGray
+                        )
+                    ) {
+                        Text(text = item)
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = jela,
+            onValueChange = { jela = it },
+            label = { Text("জেলা লিখুন") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = thana,
+            onValueChange = { thana = it },
+            label = { Text("থানা লিখুন") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { role = "jatri" },
+                modifier = Modifier.weight(1f).height(70.dp).padding(end = 6.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (role == "jatri") Color(0xFF0A7A42) else Color.LightGray
+                )
+            ) {
+                Text(text = "আমি যাত্রী", fontSize = 18.sp)
+            }
+            Button(
+                onClick = { role = "calok" },
+                modifier = Modifier.weight(1f).height(70.dp).padding(start = 6.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (role == "calok") Color(0xFF0A7A42) else Color.LightGray
+                )
+            ) {
+                Text(text = "আমি চালক", fontSize = 18.sp)
+            }
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+
+        if (vul.isNotEmpty()) {
+            Text(text = vul, color = Color.Red)
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+
+        Button(
+            onClick = {
+                when {
+                    nam.isBlank() -> vul = "নাম লিখুন"
+                    number.length < 11 -> vul = "সঠিক মোবাইল নম্বর লিখুন"
+                    bivag.isBlank() -> vul = "বিভাগ বাছুন"
+                    jela.isBlank() -> vul = "জেলা লিখুন"
+                    thana.isBlank() -> vul = "থানা লিখুন"
+                    role.isBlank() -> vul = "যাত্রী নাকি চালক বাছুন"
+                    else -> {
+                        vul = ""
+                        onSave(nam, number, bivag, jela, thana, role)
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0A7A42))
+        ) {
+            Text(text = "সামনে যান", fontSize = 18.sp)
         }
     }
 }
