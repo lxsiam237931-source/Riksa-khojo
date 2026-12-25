@@ -84,19 +84,28 @@ class MainActivity : ComponentActivity() {
 
 fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
     val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
-    try {
-        val last = lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
-            ?: lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
-        if (last != null) onLocation(last.latitude, last.longitude)
-        lm.requestLocationUpdates(
-            android.location.LocationManager.GPS_PROVIDER, 0L, 0f,
-            object : android.location.LocationListener {
-                override fun onLocationChanged(loc: android.location.Location) {
-                    onLocation(loc.latitude, loc.longitude)
-                    lm.removeUpdates(this)
-                }
+    var bestAccuracy = Float.MAX_VALUE
+    val listener = object : android.location.LocationListener {
+        override fun onLocationChanged(loc: android.location.Location) {
+            if (loc.accuracy < bestAccuracy) {
+                bestAccuracy = loc.accuracy
+                onLocation(loc.latitude, loc.longitude)
             }
-        )
+            if (loc.accuracy <= 20f) {
+                lm.removeUpdates(this)
+            }
+        }
+    }
+    try {
+        if (lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)) {
+            lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000L, 0f, listener)
+        }
+        if (lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)) {
+            lm.requestLocationUpdates(android.location.LocationManager.NETWORK_PROVIDER, 1000L, 0f, listener)
+        }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            lm.removeUpdates(listener)
+        }, 30000)
     } catch (e: SecurityException) {
     } catch (e: Exception) {
     }
