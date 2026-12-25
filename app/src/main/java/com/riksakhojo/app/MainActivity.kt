@@ -278,27 +278,29 @@ fun AsolMap() {
                 settings.domStorageEnabled = true
                 settings.loadWithOverviewMode = true
                 settings.useWideViewPort = true
+                settings.userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
                 webViewClient = android.webkit.WebViewClient()
                 val html = """
                     <!DOCTYPE html>
                     <html>
                     <head>
                     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-                    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-                    <style>html,body,#map{height:100%;margin:0;padding:0;}</style>
+                    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+                    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+                    <style>html,body,#map{height:100%;margin:0;padding:0;background:#dff2e4;}</style>
                     </head>
                     <body>
                     <div id="map"></div>
                     <script>
                     var map = L.map('map').setView([24.7936, 88.9318], 14);
-                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19}).addTo(map);
+                    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {maxZoom: 19, subdomains: 'abcd'}).addTo(map);
                     L.marker([24.7936, 88.9318]).addTo(map);
+                    setTimeout(function(){ map.invalidateSize(); }, 500);
                     </script>
                     </body>
                     </html>
                 """.trimIndent()
-                loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "UTF-8", null)
+                loadDataWithBaseURL("https://cdn.jsdelivr.net/", html, "text/html", "UTF-8", null)
             }
         },
         modifier = Modifier.fillMaxSize()
