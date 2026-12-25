@@ -51,9 +51,9 @@ class MainActivity : ComponentActivity() {
                         profileDone = true
                     }
                 } else {
-                    HomeScreen(
-                        name = user?.displayName ?: "",
-                        email = user?.email ?: "",
+                    JatriHomeScreen(
+                         
+                         
                         onLogout = {
                             FirebaseAuth.getInstance().signOut()
                             user = null
@@ -192,6 +192,80 @@ fun ProfileSetupScreen(role: String, onSave: (String, String, String, String, St
             }
         }, modifier = Modifier.fillMaxWidth().height(56.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0A7A42))) {
             Text(text = "সামনে যান", fontSize = 18.sp)
+        }
+    }
+}
+@Composable
+fun JatriHomeScreen(onLogout: () -> Unit) {
+    var page by remember { mutableStateOf("home") }
+    var pickup by remember { mutableStateOf("") }
+    var destination by remember { mutableStateOf("") }
+    Column(modifier = Modifier.fillMaxSize().background(Color.White)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painter = painterResource(id = R.drawable.mishuk), contentDescription = "logo", modifier = Modifier.size(52.dp))
+            Spacer(Modifier.width(10.dp))
+            Row(modifier = Modifier.weight(1f)) {
+                Text("Riksa ", color = Color.Black, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text("Khojo", color = Color(0xFF0B7A3E), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            }
+            Text("🔔", fontSize = 28.sp, modifier = Modifier.clickable { page = "notification" }.padding(8.dp))
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (page) {
+                "home" -> Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
+                    Box(modifier = Modifier.fillMaxWidth().height(70.dp).background(Color(0xFFE8F5EC), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                        Text("Banner Ad", color = Color.Gray, fontSize = 18.sp)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Box(modifier = Modifier.fillMaxWidth().height(240.dp).background(Color(0xFFDFF2E4), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Image(painter = painterResource(id = R.drawable.mishuk), contentDescription = "map", modifier = Modifier.size(110.dp))
+                            Text("Map ekhane asbe", color = Color(0xFF0B7A3E), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = { pickup = "আমার Location" }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE8F5EC))) {
+                        Text("◎  আমার Location", color = Color(0xFF0B7A3E), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(value = pickup, onValueChange = { pickup = it }, label = { Text("আপনি কোথায় আছেন") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(value = destination, onValueChange = { destination = it }, label = { Text("কোথায় যাবেন") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = { }, modifier = Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B7A3E))) {
+                        Text("Book করো  →", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
+                "notification" -> Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+                    Text("🔔 Notification", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B7A3E))
+                    Spacer(Modifier.height(16.dp))
+                    Text("App er offer ar khobor ekhane asbe", fontSize = 17.sp, color = Color.Gray)
+                }
+                "trips" -> Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+                    Text("Trip List", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B7A3E))
+                    Spacer(Modifier.height(16.dp))
+                    Text("Ekhono kono trip nai", color = Color.Gray)
+                }
+                "payment" -> Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+                    Text("Payment", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B7A3E))
+                    Spacer(Modifier.height(16.dp))
+                    Text("Payment ekhane asbe", color = Color.Gray)
+                }
+                else -> Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+                    Text("Profile", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B7A3E))
+                    Spacer(Modifier.height(30.dp))
+                    Button(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
+                        Text("Logout", color = Color.White)
+                    }
+                }
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth().background(Color.White).padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Text("🏠\nHome", color = if (page == "home") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { page = "home" }.padding(6.dp))
+            Text("🕐\nTrip List", color = if (page == "trips") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { page = "trips" }.padding(6.dp))
+            Text("💳\nPayment", color = if (page == "payment") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { page = "payment" }.padding(6.dp))
+            Text("👤\nProfile", color = if (page == "profile") Color(0xFF0B7A3E) else Color.Gray, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { page = "profile" }.padding(6.dp))
         }
     }
 }
