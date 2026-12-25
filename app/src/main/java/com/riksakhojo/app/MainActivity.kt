@@ -27,6 +27,8 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -168,8 +170,9 @@ fun ProfileSetupScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Riksa Khojo",
+        Image(painter = painterResource(id = R.mipmap.ic_launcher), contentDescription = "logo", modifier = Modifier.size(90.dp))
+Spacer(modifier = Modifier.height(12.dp))
+           Text( text = "Riksa Khojo",
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF0A7A42)
@@ -209,7 +212,7 @@ fun ProfileSetupScreen(
                             containerColor = if (bivag == item) Color(0xFF0A7A42) else Color.LightGray
                         )
                     ) {
-                        Text(text = item)
+                        Text(text = item, color = if (bivag == item) Color.White else Color.Black)
                     }
                 }
             }
@@ -242,7 +245,7 @@ fun ProfileSetupScreen(
                     containerColor = if (role == "jatri") Color(0xFF0A7A42) else Color.LightGray
                 )
             ) {
-                Text(text = "আমি যাত্রী", fontSize = 18.sp)
+                Text(text = "আমি যাত্রী", fontSize = 18.sp, color = if (role == "jatri") Color.White else Color.Black)
             }
             Button(
                 onClick = { role = "calok" },
@@ -251,7 +254,7 @@ fun ProfileSetupScreen(
                     containerColor = if (role == "calok") Color(0xFF0A7A42) else Color.LightGray
                 )
             ) {
-                Text(text = "আমি চালক", fontSize = 18.sp)
+                Text(text = "আমি চালক", fontSize = 18.sp, color = if (role == "driver") Color.White else Color.Black)
             }
         }
         Spacer(modifier = Modifier.height(20.dp))
