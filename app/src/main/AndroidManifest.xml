@@ -7,6 +7,7 @@
 
     <application
         android:label="Riksa Khojo"
+        android:icon="@drawable/mishuk"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="true">
 
