@@ -9,7 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -24,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -36,11 +37,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
@@ -54,6 +59,9 @@ val HalkaSobuj = Color(0xFF0B9A4A)
 val Sonali = Color(0xFFD4A017)
 val Cream = Color(0xFFFFF8E7)
 val CardBorder = Color(0xFFE8EDE9)
+val Lal = Color(0xFFE31E24)
+val HalkaLal = Color(0xFFFFE9E9)
+val LightGreenBg = Color(0xFFE4F7EA)
 class MainActivity : ComponentActivity() {
 override fun onCreate(savedInstanceState: Bundle?) {
 super.onCreate(savedInstanceState)
@@ -112,18 +120,19 @@ Image(painterResource(R.drawable.mishuk), "logo", contentScale = ContentScale.Cr
 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
 Logo(62); Spacer(Modifier.width(12.dp))
 Column(Modifier.weight(1f)) {
-Row { Text("Riksa", fontSize = 27.sp, fontWeight = FontWeight.ExtraBold); Spacer(Modifier.width(6.dp)); Text("Khojo", color = Sobuj, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold) }
+Text(buildAnnotatedString {
+withStyle(SpanStyle(Lal)) { append("Riksa ") }
+withStyle(SpanStyle(Sobuj)) { append("Khojo") } }, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
 Text("Find Mishuk Nearby", color = Color.Gray, fontSize = 13.sp) }
-Box(Modifier.size(50.dp).shadow(4.dp, CircleShape).background(Color.White, CircleShape).clickable { onBell() }, contentAlignment = Alignment.Center) {
+Box(Modifier.size(50.dp).shadow(6.dp, CircleShape).background(Color.White, CircleShape).clickable { onBell() }, contentAlignment = Alignment.Center) {
 Icon(Icons.Filled.Notifications, "bell", tint = GaroSobuj, modifier = Modifier.size(26.dp))
-Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(9.dp).background(Color.Red, CircleShape)) } } }
+Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(10.dp).background(Lal, CircleShape).border(2.dp, Color.White, CircleShape)) } } }
 @Composable fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onClick() }.padding(horizontal = 8.dp, vertical = 4.dp)) {
+Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.background(if (selected) LightGreenBg else Color.Transparent, RoundedCornerShape(50)).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 5.dp)) {
 Icon(icon, label, tint = if (selected) Sobuj else Color(0xFF9AA5A0), modifier = Modifier.size(27.dp))
 Text(label, color = if (selected) Sobuj else Color(0xFF9AA5A0), fontSize = 12.sp, fontWeight = FontWeight.Bold) } }
 @Composable fun BottomBar(chalok: Boolean, page: String, onPage: (String) -> Unit) {
-Column(Modifier.fillMaxWidth().background(Color.White)) {
-Box(Modifier.fillMaxWidth().height(1.dp).background(CardBorder))
+Column(Modifier.fillMaxWidth().shadow(10.dp).background(Color.White)) {
 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
 NavItem(Icons.Filled.Home, "Home", page == "home" || page == "booking" || page == "map" || page == "khujchi" || page == "painai" || page == "paisi") { onPage("home") }
 if (chalok) {
@@ -192,7 +201,7 @@ bivag.isBlank() -> vul = "বিভাগ বাছুন"; jela.isBlank() -> vu
 else -> { vul = ""; onSave(nam, number, bivag, jela, thana, role) } } },
 modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Sobuj)) { Text("সামনে যান", fontSize = 18.sp) } } }
 @Composable fun BannerAd() {
-Box(Modifier.fillMaxWidth().height(58.dp).background(Color(0xFFF5F7F8), RoundedCornerShape(14.dp)).border(1.dp, CardBorder, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+Box(Modifier.fillMaxWidth().height(64.dp).shadow(5.dp, RoundedCornerShape(16.dp)).background(Color.White, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
 Text("Banner Ad", color = Color.Gray, fontSize = 16.sp) } }
 @Composable fun MapBox(amiChalok: Boolean, height: Int = 260) {
 Box(Modifier.fillMaxWidth().height(height.dp).background(Color(0xFFE8F5E9))) {
@@ -277,29 +286,34 @@ var second by remember { mutableStateOf(20) }; var dhap by remember { mutableSta
 val kmList = listOf("০.৫", "১", "১.৫")
 LaunchedEffect(Unit) { while (true) { delay(1000)
 if (second > 0) second-- else if (dhap < 2) { dhap++; second = 20 } else { onNotFound(); break } } }
-Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-BannerAd(); Spacer(Modifier.height(34.dp))
-Box(Modifier.size(300.dp), contentAlignment = Alignment.Center) {
-Canvas(Modifier.fillMaxSize()) {
-drawCircle(Color(0xFFDFF3E4), size.minDimension / 2)
-drawCircle(Color(0xFFBFE8CC), size.minDimension / 2.6f)
-drawArc(HalkaSobuj, -90f, 360f * second / 20f, false, Offset(14f, 14f), Size(size.width - 28f, size.height - 28f), style = Stroke(22f, cap = StrokeCap.Round)) }
-Column(horizontalAlignment = Alignment.CenterHorizontally) {
-Box(Modifier.clickable { onDemoAccept() }) { Logo(150) }
-Text("0:" + second.toString().padStart(2, '0'), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold) } }
-Spacer(Modifier.height(26.dp)); Text("কাছের চালক খুঁজছি...", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-Spacer(Modifier.height(8.dp)); Text(kmList[dhap] + " কিমির মধ্যে খুঁজছি", fontSize = 17.sp, color = Color.Gray)
+val transition = rememberInfiniteTransition(label = "")
+val rotation by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "")
+val pulse by transition.animateFloat(0.82f, 1.08f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "")
+Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDFF5E5), LightGreenBg, Color(0xFFF2FFF6)))).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+BannerAd(); Spacer(Modifier.height(24.dp))
+Box(Modifier.size(290.dp), contentAlignment = Alignment.Center) {
+listOf(280, 232, 190).forEachIndexed { i, size ->
+Box(Modifier.size((size * pulse).dp).border(2.dp, HalkaSobuj.copy(alpha = 0.38f - i * 0.1f), CircleShape)) }
+Canvas(Modifier.size(158.dp).rotate(rotation)) {
+drawArc(HalkaSobuj, -90f, 115f, false, style = Stroke(17f, cap = StrokeCap.Round)) }
+Box(Modifier.size(132.dp).shadow(12.dp, CircleShape).background(Color.White, CircleShape).clickable { onDemoAccept() }, contentAlignment = Alignment.Center) { Logo(116) } }
+Spacer(Modifier.height(10.dp))
+Text("0:" + second.toString().padStart(2, '0'), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
+Spacer(Modifier.height(6.dp)); Text("কাছের চালক খুঁজছি...", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+Spacer(Modifier.height(10.dp))
+Text("📍 " + kmList[dhap] + " কিমির মধ্যে খুঁজছি", fontSize = 16.sp, color = GaroSobuj, fontWeight = FontWeight.Bold,
+modifier = Modifier.background(Color.White.copy(alpha = 0.75f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 7.dp))
 if (pickup.isNotBlank() || destination.isNotBlank()) {
-Spacer(Modifier.height(24.dp))
-Column(Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(16.dp)).background(Cream, RoundedCornerShape(16.dp)).padding(18.dp)) {
+Spacer(Modifier.height(22.dp))
+Column(Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(16.dp)).background(Color.White, RoundedCornerShape(16.dp)).padding(18.dp)) {
 if (pickup.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
 Icon(Icons.Filled.LocationOn, "pickup", tint = Sobuj); Spacer(Modifier.width(8.dp)); Text("আপনি: " + pickup, fontSize = 17.sp) }
 if (pickup.isNotBlank() && destination.isNotBlank()) Spacer(Modifier.height(10.dp))
 if (destination.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-Icon(Icons.Filled.Flag, "dest", tint = Color.Red); Spacer(Modifier.width(8.dp)); Text("যাবেন: " + destination, fontSize = 17.sp) } } }
+Icon(Icons.Filled.Flag, "dest", tint = Lal); Spacer(Modifier.width(8.dp)); Text("যাবেন: " + destination, fontSize = 17.sp) } } }
 Spacer(Modifier.height(26.dp))
-Box(Modifier.fillMaxWidth().height(62.dp).border(2.dp, Color.Red, RoundedCornerShape(18.dp)).clickable { onCancel() }, contentAlignment = Alignment.Center) {
-Text("বাতিল করুন", color = Color.Red, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
+Box(Modifier.fillMaxWidth(0.78f).height(60.dp).shadow(6.dp, RoundedCornerShape(18.dp)).background(Color.White, RoundedCornerShape(18.dp)).border(2.dp, Lal, RoundedCornerShape(18.dp)).clickable { onCancel() }, contentAlignment = Alignment.Center) {
+Text("বাতিল করুন", color = Lal, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold) }
 Spacer(Modifier.height(16.dp)) } }
 @Composable fun TripSheet(amiChalok: Boolean, onMsg: () -> Unit, buttonText: String, onButton: () -> Unit, secondButton: String, onSecond: () -> Unit) {
 Column(Modifier.fillMaxSize()) {
@@ -341,13 +355,29 @@ Text(buttonText, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.
 Button(onSecond, Modifier.weight(1f).height(56.dp).shadow(6.dp, RoundedCornerShape(16.dp)),
 shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
 Text(secondButton, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) } } } } } }
+@Composable fun PremiumCancelDialog(onStay: () -> Unit, onConfirm: () -> Unit) {
+Dialog(onDismissRequest = onStay) {
+Column(Modifier.fillMaxWidth().shadow(18.dp, RoundedCornerShape(30.dp)).background(Color.White, RoundedCornerShape(30.dp))
+.border(2.dp, Brush.linearGradient(listOf(HalkaSobuj, Lal)), RoundedCornerShape(30.dp)).padding(24.dp),
+horizontalAlignment = Alignment.CenterHorizontally) {
+Box(Modifier.size(84.dp).shadow(10.dp, CircleShape).background(Brush.linearGradient(listOf(Color(0xFFFF5252), Lal)), CircleShape), contentAlignment = Alignment.Center) {
+Icon(Icons.Filled.Close, "cancel", tint = Color.White, modifier = Modifier.size(46.dp)) }
+Spacer(Modifier.height(16.dp))
+Text("Booking cancel hobe?", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+Spacer(Modifier.height(8.dp))
+Text("রিক্সা না পেয়ে থাকলে booking cancel হয়ে home এ যাবেন", color = Color.Gray, fontSize = 16.sp, textAlign = TextAlign.Center)
+Spacer(Modifier.height(22.dp))
+Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+OutlinedButton(onStay, Modifier.weight(1f).height(60.dp), shape = RoundedCornerShape(18.dp), border = BorderStroke(2.dp, HalkaSobuj)) {
+Icon(Icons.Filled.Check, "stay", tint = Sobuj, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(4.dp))
+Text("না, থাক", color = Sobuj, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) }
+Button(onConfirm, Modifier.weight(1f).height(60.dp).shadow(8.dp, RoundedCornerShape(18.dp)), shape = RoundedCornerShape(18.dp),
+colors = ButtonDefaults.buttonColors(containerColor = Lal), contentPadding = PaddingValues(horizontal = 6.dp)) {
+Icon(Icons.Filled.Close, "cancel", tint = Color.White, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(4.dp))
+Text("হ্যাঁ, cancel", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) } } } } }
 @Composable fun ChalokPaisiScreen(onPeyeGesi: () -> Unit, onPainai: () -> Unit, onMsg: () -> Unit) {
 var confirm by remember { mutableStateOf(false) }
-if (confirm) AlertDialog(onDismissRequest = { confirm = false },
-title = { Text("Booking cancel hobe?") },
-text = { Text("রিক্সা না পেয়ে থাকলে booking cancel হয়ে home এ যাবেন") },
-confirmButton = { TextButton(onClick = { confirm = false; onPainai() }) { Text("হ্যাঁ, cancel", color = Color.Red) } },
-dismissButton = { TextButton(onClick = { confirm = false }) { Text("না") } })
+if (confirm) PremiumCancelDialog({ confirm = false }, { confirm = false; onPainai() })
 TripSheet(false, onMsg, "রিক্সা পাইছি", onPeyeGesi, "রিক্সা পাইনাই") { confirm = true } }
 @Composable fun ChalokPaiNaiScreen(onAbar: () -> Unit, onHome: () -> Unit) {
 Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -385,31 +415,40 @@ val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContrac
 if (granted) gpsNao() else Toast.makeText(context, "Location permission na dile GPS cholbe na", Toast.LENGTH_LONG).show() }
 if (page == "ad30") { AdScreen(30) { page = "home" }; return }
 if (page == "msg") { MessageScreen(false, "মোঃ রহিম উদ্দিন") { page = "paisi" }; return }
-Column(Modifier.fillMaxSize().background(Color.White)) {
+Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF2FFF6), Color.White, Color(0xFFFFF3F3))))) {
 if (page != "paisi") Header { page = "notification" }
 Box(Modifier.weight(1f).fillMaxWidth()) { when (page) {
 "home" -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
 BannerAd(); Spacer(Modifier.height(18.dp))
-Column(Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(24.dp)).background(Brush.linearGradient(listOf(GaroSobuj, Sobuj, HalkaSobuj)), RoundedCornerShape(24.dp)).padding(vertical = 28.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-Box(Modifier.size(64.dp).background(Color.White.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
-Icon(Icons.Filled.ElectricRickshaw, "riksa", tint = Color.White, modifier = Modifier.size(38.dp)) }
-Spacer(Modifier.height(16.dp)); Text("আপনার ১.৫ কিমির মধ্যে", fontSize = 19.sp, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center)
-Spacer(Modifier.height(6.dp)); Text("৫ জন চালক online আছে", fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center)
-Spacer(Modifier.height(14.dp)); Box(Modifier.width(90.dp).height(3.dp).background(Sonali, RoundedCornerShape(2.dp))) }
+Box(Modifier.fillMaxWidth().shadow(12.dp, RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF00C853), GaroSobuj)), RoundedCornerShape(28.dp)), contentAlignment = Alignment.Center) {
+Box(Modifier.padding(top = 18.dp).size(190.dp).background(Lal.copy(alpha = 0.35f), CircleShape))
+Column(Modifier.padding(vertical = 24.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+Box(Modifier.size(104.dp).shadow(10.dp, CircleShape).background(Color.White, CircleShape), contentAlignment = Alignment.Center) { Logo(92) }
+Spacer(Modifier.height(12.dp)); Text("আপনার ১.৫ কিমির মধ্যে", fontSize = 18.sp, color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center)
+Spacer(Modifier.height(5.dp)); Text("৫ জন চালক online আছে", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center)
+Spacer(Modifier.height(10.dp)); Box(Modifier.width(76.dp).height(4.dp).background(Lal, RoundedCornerShape(3.dp)))
+Spacer(Modifier.height(12.dp))
+Row { repeat(5) {
+Box(Modifier.padding(horizontal = 5.dp).size(13.dp).background(Color(0xFF69F0AE), CircleShape).border(2.dp, Color.White, CircleShape)) } } } }
 Spacer(Modifier.height(20.dp))
 OutlinedTextField(pickup, { pickup = it }, placeholder = { Text("আপনি কোথায় আছেন (না লিখলেও হবে)", color = Color.Gray) },
-leadingIcon = { Icon(Icons.Filled.LocationOn, "pickup", tint = Sobuj) },
-trailingIcon = { Icon(Icons.Filled.MyLocation, "gps", tint = Color.Gray, modifier = Modifier.clickable {
+leadingIcon = { Box(Modifier.size(42.dp).background(LightGreenBg, CircleShape), contentAlignment = Alignment.Center) {
+Icon(Icons.Filled.LocationOn, "pickup", tint = Sobuj) } },
+trailingIcon = { Icon(Icons.Filled.MyLocation, "gps", tint = Sobuj, modifier = Modifier.clickable {
 if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) gpsNao()
 else permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) }.padding(6.dp)) },
-modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
+modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(18.dp)), singleLine = true, shape = RoundedCornerShape(18.dp),
+colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, focusedBorderColor = HalkaSobuj, unfocusedBorderColor = Color.Transparent))
 Spacer(Modifier.height(14.dp))
 OutlinedTextField(destination, { destination = it }, placeholder = { Text("কোথায় যাবেন (না লিখলেও হবে)", color = Color.Gray) },
-leadingIcon = { Icon(Icons.Filled.Flag, "dest", tint = Color.Red) }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
+leadingIcon = { Box(Modifier.size(42.dp).background(HalkaLal, CircleShape), contentAlignment = Alignment.Center) {
+Icon(Icons.Filled.Flag, "dest", tint = Lal) } },
+modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(18.dp)), singleLine = true, shape = RoundedCornerShape(18.dp),
+colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, focusedBorderColor = Lal, unfocusedBorderColor = Color.Transparent))
 Spacer(Modifier.height(20.dp))
-Button({ page = "khujchi" }, Modifier.fillMaxWidth().height(68.dp).shadow(7.dp, RoundedCornerShape(18.dp)), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = HalkaSobuj)) {
-Text("রিক্সা খুঁজুন", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold); Spacer(Modifier.width(10.dp))
-Icon(Icons.Filled.Search, "search", tint = Color.White, modifier = Modifier.size(28.dp)) }
+Button({ page = "khujchi" }, Modifier.fillMaxWidth().height(68.dp).shadow(12.dp, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), colors = ButtonDefaults.buttonColors(containerColor = Lal)) {
+Icon(Icons.Filled.Search, "search", tint = Color.White, modifier = Modifier.size(28.dp)); Spacer(Modifier.width(10.dp))
+Text("রিক্সা খুঁজুন", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold) }
 Spacer(Modifier.height(16.dp)) }
 "khujchi" -> KhujchiScreen(if (pickup == "Location khujchi...") "" else pickup, destination, { page = "home" }, { page = "painai" }, { page = "paisi" })
 "paisi" -> ChalokPaisiScreen({ page = "ad30" }, { page = "home" }, { page = "msg" })
