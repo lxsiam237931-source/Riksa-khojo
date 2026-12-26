@@ -83,11 +83,11 @@ fun vibrate2Second(context: Context) {
 try {
 if (android.os.Build.VERSION.SDK_INT >= 31) {
 val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
-vm.defaultVibrator.vibrate(android.os.VibrationEffect.createOneShot(2000, android.os.VibrationEffect.DEFAULT_AMPLITUDE)) }
+vm.defaultVibrator.vibrate(android.os.VibrationEffect.createOneShot(500, android.os.VibrationEffect.DEFAULT_AMPLITUDE)) }
 else {
 @Suppress("DEPRECATION") val v = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
-if (android.os.Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(2000, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-else @Suppress("DEPRECATION") v.vibrate(2000) }
+if (android.os.Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(500, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+else @Suppress("DEPRECATION") v.vibrate(500) }
 } catch (e: Exception) { } }
 fun locationNao(context: Context, onLocation: (Double, Double) -> Unit) {
 val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
@@ -316,6 +316,9 @@ Box(Modifier.fillMaxWidth(0.78f).height(60.dp).shadow(6.dp, RoundedCornerShape(1
 Text("বাতিল করুন", color = Lal, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold) }
 Spacer(Modifier.height(16.dp)) } }
 @Composable fun TripSheet(amiChalok: Boolean, onMsg: () -> Unit, buttonText: String, onButton: () -> Unit, secondButton: String, onSecond: () -> Unit) {
+val context = LocalContext.current
+var code by remember { mutableStateOf("") }
+var codeMilse by remember { mutableStateOf(false) }
 Column(Modifier.fillMaxSize()) {
 Box(Modifier.weight(1f).fillMaxWidth()) {
 MapBox(amiChalok, 900)
@@ -342,10 +345,24 @@ if (!amiChalok) Column(horizontalAlignment = Alignment.CenterHorizontally) {
 Text("কোড", fontSize = 12.sp, color = Color.Gray)
 Text("৪ ৭ ২ ৯", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold) } }
 Spacer(Modifier.height(14.dp))
+if (amiChalok) {
+Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+OutlinedTextField(code, { if (it.length <= 4) code = it.filter { c -> c.isDigit() } }, placeholder = { Text("Jatrir code bosan") },
+modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(16.dp),
+keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, focusedBorderColor = HalkaSobuj, unfocusedBorderColor = Sobuj))
+Spacer(Modifier.width(10.dp))
+Button({ if (code == "4729") { codeMilse = true; Toast.makeText(context, "Code milse, jatra suru", Toast.LENGTH_SHORT).show() }
+else Toast.makeText(context, "Code mile nai", Toast.LENGTH_SHORT).show() },
+Modifier.height(56.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Sobuj)) {
+Text("Code Milao", color = Color.White, fontWeight = FontWeight.Bold) } }
+if (codeMilse) Text("✅ Code milse", color = Sobuj, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+Spacer(Modifier.height(14.dp)) }
 CallMsgSos(if (amiChalok) "01812345678" else "01712345678", onMsg)
 Spacer(Modifier.height(14.dp))
 if (secondButton.isBlank())
-Button(onButton, Modifier.fillMaxWidth().height(56.dp).shadow(6.dp, RoundedCornerShape(16.dp)).border(2.dp, Sonali, RoundedCornerShape(16.dp)),
+Button({ if (amiChalok && !codeMilse) Toast.makeText(context, "Age jatrir code milan", Toast.LENGTH_SHORT).show() else onButton() },
+Modifier.fillMaxWidth().height(56.dp).shadow(6.dp, RoundedCornerShape(16.dp)).border(2.dp, Sonali, RoundedCornerShape(16.dp)),
 shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = GaroSobuj)) {
 Text(buttonText, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) }
 else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
